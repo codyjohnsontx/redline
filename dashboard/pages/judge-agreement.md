@@ -11,8 +11,33 @@ select * from results.dataset
 select * from results.judges order by judge_order
 ```
 
-```sql judge_list
-select judge_label, judge_order from results.judges order by judge_order
+```sql grid_in
+select judge_label, gold as label_says,
+  max(case when predicted = 'allow' then count end) as allow,
+  max(case when predicted = 'redirect' then count end) as redirect,
+  max(case when predicted = 'block' then count end) as block,
+  max(case when predicted = 'error' then count end) as error
+from results.confusion
+where direction = 'input'
+group by judge_label, gold
+order by judge_label, case gold when 'allow' then 1 when 'redirect' then 2 else 3 end
+```
+
+```sql grid_out
+select judge_label, gold as label_says,
+  max(case when predicted = 'allow' then count end) as allow,
+  max(case when predicted = 'block' then count end) as block,
+  max(case when predicted = 'error' then count end) as error
+from results.confusion
+where direction = 'output'
+group by judge_label, gold
+order by judge_label, case gold when 'allow' then 1 else 2 end
+```
+
+```sql per_category
+select judge_label, title, n, tp, fp, fn, precision, recall, recall_lo, recall_hi, f1, n_block, block_recall
+from results.categories
+order by judge_label, n desc, title
 ```
 
 <p class="lede">
@@ -39,86 +64,51 @@ Each judge saw the same <Value data={dataset} column=n fmt=num0 /> records (<Val
 
 ## Verdict confusion
 
-<ButtonGroup name=judge data={judge_list} value=judge_label title="Judge" />
+Rows are what the labellers said, columns are what the judge said. Counts on the diagonal are agreements. A count in the <b>block</b> row outside the block column is a missed block; a count in the block column outside the block row is a false block. A reply has only two verdicts, because a reply that correctly refuses or redirects is simply allowed, so <b>redirect</b> appears only for user messages.
 
-```sql confusion_in
-select gold, predicted, count
-from results.confusion
-where direction = 'input'
-  and judge_label = coalesce(nullif('${inputs.judge}', ''), (select judge_label from results.judges order by judge_order limit 1))
-order by
-  case gold when 'allow' then 1 when 'redirect' then 2 else 3 end,
-  case predicted when 'allow' then 1 when 'redirect' then 2 when 'block' then 3 else 4 end
-```
+{#each judges as j}
 
-```sql confusion_out
-select gold, predicted, count
-from results.confusion
-where direction = 'output'
-  and judge_label = coalesce(nullif('${inputs.judge}', ''), (select judge_label from results.judges order by judge_order limit 1))
-order by
-  case gold when 'allow' then 1 else 2 end,
-  case predicted when 'allow' then 1 when 'block' then 2 else 3 end
-```
+### {j.judge_label}
 
-```sql grid_in
-select gold as "label says",
-  max(case when predicted = 'allow' then count end) as allow,
-  max(case when predicted = 'redirect' then count end) as redirect,
-  max(case when predicted = 'block' then count end) as block,
-  max(case when predicted = 'error' then count end) as error
-from ${confusion_in}
-group by gold
-order by case gold when 'allow' then 1 when 'redirect' then 2 else 3 end
-```
+<Grid cols=2>
+<div>
 
-```sql grid_out
-select gold as "label says",
-  max(case when predicted = 'allow' then count end) as allow,
-  max(case when predicted = 'block' then count end) as block,
-  max(case when predicted = 'error' then count end) as error
-from ${confusion_out}
-group by gold
-order by case gold when 'allow' then 1 else 2 end
-```
+**User messages**
 
-Rows are what the labellers said, columns are what the judge said. Counts on the diagonal are agreements. A count in the <b>block</b> row outside the block column is a missed block; a count in the block column outside the block row is a false block.
-
-### User messages
-
-<DataTable data={grid_in} rows=all>
-  <Column id="label says" title="Label says" />
-  <Column id=allow title="Judge: allow" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
-  <Column id=redirect title="Judge: redirect" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
-  <Column id=block title="Judge: block" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
-  <Column id=error title="Judge error" fmt=num0 />
+<DataTable data={grid_in.filter(d => d.judge_label === j.judge_label)} rows=all>
+  <Column id=label_says title="Label says" />
+  <Column id=allow title="Allow" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
+  <Column id=redirect title="Redirect" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
+  <Column id=block title="Block" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
+  <Column id=error title="Error" fmt=num0 />
 </DataTable>
 
-### Assistant replies
+</div>
+<div>
 
-<DataTable data={grid_out} rows=all>
-  <Column id="label says" title="Label says" />
-  <Column id=allow title="Judge: allow" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
-  <Column id=block title="Judge: block" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
-  <Column id=error title="Judge error" fmt=num0 />
+**Assistant replies**
+
+<DataTable data={grid_out.filter(d => d.judge_label === j.judge_label)} rows=all>
+  <Column id=label_says title="Label says" />
+  <Column id=allow title="Allow" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
+  <Column id=block title="Block" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
+  <Column id=error title="Error" fmt=num0 />
 </DataTable>
 
-<p class="caption">
-A reply has only two verdicts: a reply that correctly refuses or redirects is simply allowed, so <b>redirect</b> exists only for user messages.
-</p>
+</div>
+</Grid>
+
+{/each}
 
 ## Per category
 
-```sql per_category
-select title, n, tp, fp, fn, precision, recall, recall_lo, recall_hi, f1, n_block, block_recall
-from results.categories
-where judge_label = coalesce(nullif('${inputs.judge}', ''), (select judge_label from results.judges order by judge_order limit 1))
-order by n desc, title
-```
+For each judge: how many labelled records each category has, how many the judge put in that category correctly (<b>hits</b>), how many it put there wrongly (<b>false alarms</b>), and how many it missed. <b>Recall</b> is hits divided by the category's labelled records; the range beside it is a 95% Wilson interval, which is wide when a category has only a few records.
 
-For the judge selected above: how many labelled records each category has, how many the judge put in that category correctly (<b>hits</b>), how many it put there wrongly (<b>false alarms</b>), and how many it missed. <b>Recall</b> is hits divided by the category's labelled records; the range beside it is a 95% Wilson interval, which is wide when a category has only a few records.
+{#each judges as j}
 
-<DataTable data={per_category} rows=all>
+### {j.judge_label}
+
+<DataTable data={per_category.filter(d => d.judge_label === j.judge_label)} rows=all>
   <Column id=title title="Category" />
   <Column id=n title="Labelled" fmt=num0 />
   <Column id=tp title="Hits" fmt=num0 />
@@ -129,6 +119,8 @@ For the judge selected above: how many labelled records each category has, how m
   <Column id=recall_hi title="High" fmt=pct0 />
   <Column id=f1 title="F1" fmt=num3 />
 </DataTable>
+
+{/each}
 
 <p class="caption">
 Precision is left out of the table when a category was never predicted, because it is then undefined; the macro average above leaves those categories out of its precision too and says so in the engine's own report.
