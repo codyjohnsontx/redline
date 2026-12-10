@@ -115,8 +115,11 @@ class AnthropicJudge(BaseJudge):
         except anthropic.APIError as exc:
             return Judgment.failed(self._id, type(exc).__name__, latency_ms=_elapsed_ms(started))
         latency_ms = _elapsed_ms(started)
+        # input_tokens leaves out the cached prefix, whether it was written or read this call.
         usage = Usage(
-            tokens_in=response.usage.input_tokens + (response.usage.cache_read_input_tokens or 0),
+            tokens_in=response.usage.input_tokens
+            + (response.usage.cache_creation_input_tokens or 0)
+            + (response.usage.cache_read_input_tokens or 0),
             tokens_out=response.usage.output_tokens,
         )
         raw: dict[str, JsonValue] = {

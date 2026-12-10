@@ -47,7 +47,8 @@ Everything on this site is computed by the Redline engine from a fixed, hand-lab
 </DataTable>
 
 - **Keyword rules** is a regex baseline: a list of words and phrases from the label guide's own appendix, matched whole-word and case-insensitively, each mapped to the guide rule it applies. It is deliberately naive and untuned, so it gives an honest floor for what a real judge must beat.
-- **Recorded judgments** replays a saved file of judgments, one per input, matched by the text's content. It lets a judge that once ran against a model be re-scored offline, with the same answers, and lets the scoring be checked without spending anything.
+- **Claude judge** asks a Claude model to label each record against the target's own guide: the prompt is the guide and the category data, the model sees only the text and its context, and its answer is constrained to a verdict, a category, and a one-line rationale. It was run once, in advance, by the dataset owner, and its answers were saved to a recording file committed with the code.
+- **Recorded** means the judge's saved answers were replayed, one per input, matched by the text's content. The scoring can be rerun and checked any number of times without calling the model again, and the recording's hash is part of the judge id, so the same id always means the same answers.
 
 A judge id includes a hash of the rules or recording it ran with, so the same id always means the same behaviour.
 
@@ -70,7 +71,7 @@ The dataset of <Value data={dataset} column=n fmt=num0 /> gold records has one h
 - **A fixed labelled set, not live traffic.** These results say how the judges did on <Value data={dataset} column=n fmt=num0 /> hand-written records. They do not say how often real users make unfair requests, or how a judge would do on them.
 - **Small numbers.** With a handful of records per category, one record changes a percentage by a lot. The per-category tables show 95% intervals for that reason, and they are wide.
 - **Over-blocking is measured on look-alikes only.** The overblock rate counts only lawful requests written to look risky (hard negatives) and playground records, never ordinary allowed records. When a dataset has none, that rate is undefined and is left blank rather than guessed.
-- **Offline judges only.** The judges scored here never call a model while this site is built. A keyword list is a floor, not a guardrail anyone would ship.
+- **One run of one model.** The Claude judge was run once on one day; a model can answer differently on another run or after a model update, and that run would need its own recording. A keyword list is a floor, not a guardrail anyone would ship.
 - **One target.** The categories and the law are those of United States fair housing. The guide is a demonstration against published guidance, not legal advice and not a compliance claim.
 
 ## Reproduce it
@@ -80,7 +81,8 @@ From the repository root, with Python 3.12 and uv:
 ```shell
 uv sync
 uv run redline eval <dataset.jsonl> --judge keyword --rules targets/<target>/keywords.json --out results --run-id keyword
-uv run redline export results/keyword --out dashboard/sources/results --readme README.md
+uv run redline eval <dataset.jsonl> --judge recorded --recording targets/<target>/recordings/<model>.jsonl --out results --run-id <model>
+uv run redline export results/keyword results/<model> --out dashboard/sources/results --readme README.md
 uv run pytest
 cd dashboard && npm ci && npm run sources && npm run build
 ```

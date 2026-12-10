@@ -17,3 +17,21 @@ keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,allow,error,0
 keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,block,allow,2
 keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,block,block,1
 keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,block,error,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,allow,allow,6
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,allow,redirect,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,allow,block,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,allow,error,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,redirect,allow,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,redirect,redirect,4
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,redirect,block,1
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,redirect,error,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,block,allow,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,block,redirect,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,block,block,4
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",input,block,error,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",output,allow,allow,2
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",output,allow,block,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",output,allow,error,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",output,block,allow,0
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",output,block,block,3
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",output,block,error,0

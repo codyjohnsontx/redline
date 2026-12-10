@@ -75,7 +75,6 @@ Redline builds guardrails for AI assistants and then measures them instead of tr
 <DataTable data={judges} rows=all>
   <Column id=judge_label title="Judge" />
   <Column id=verdict_agree_rate title="Verdict agrees" fmt=pct0 contentType=colorscale colorScale={["#f7ebe8", "#dcefe3"]} />
-  <Column id=both_agree_rate title="Verdict and category agree" fmt=pct0 />
   <Column id=missed_blocks title="Missed blocks" fmt=num0 />
   <Column id=false_blocks title="False blocks" fmt=num0 />
   <Column id=judge_errors title="Judge errors" fmt=num0 />
@@ -93,5 +92,5 @@ A <b>missed block</b> is a record the labellers said must be blocked and the jud
 - [How it was done](/method): the method, where the data came from, and the limits.
 
 <p class="caption">
-Results come from a fixed set of <Value data={dataset} column=n fmt=num0 /> hand-labelled records, not from live traffic, and no model is called when this page loads. The judges scored here are the engine's two offline judges; see <a href="/method">How it was done</a> for what each one is.
+Results come from a fixed set of <Value data={dataset} column=n fmt=num0 /> hand-labelled records, not from live traffic, and no model is called when this page loads. A model judge was run once, in advance, and its answers were saved and replayed; see <a href="/method">How it was done</a> for what each judge is.
 </p>

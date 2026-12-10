@@ -44,7 +44,7 @@ def message(
             "input_tokens": 120,
             "output_tokens": 30,
             "cache_read_input_tokens": 8000,
-            "cache_creation_input_tokens": 0,
+            "cache_creation_input_tokens": 500,
         },
     }
     if stop_reason == "refusal":
@@ -120,7 +120,7 @@ def test_request_carries_text_context_and_no_label() -> None:
     assert (judgment.verdict, judgment.category) == ("block", "race_color")
     assert judgment.rationale == "Excludes by race."
     assert judgment.usage is not None
-    assert (judgment.usage.tokens_in, judgment.usage.tokens_out) == (8120, 30)
+    assert (judgment.usage.tokens_in, judgment.usage.tokens_out) == (8620, 30)
     assert judgment.usage.usd is None
     assert judgment.latency_ms is not None
     assert judgment.raw["stop_reason"] == "end_turn"
