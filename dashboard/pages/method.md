@@ -12,7 +12,8 @@ select * from results.judges order by judge_order
 ```
 
 ```sql provenance
-select p.run_id, j.judge_label, p.judge_id, p.git_sha, p.started, p.file, p.file_sha256, p.dataset_sha256
+select p.run_id, j.judge_label, p.judge_id, left(p.git_sha, 12) as git_sha, p.started,
+  p.file, left(p.file_sha256, 12) as file_sha256, p.dataset_sha256
 from results.provenance p
 join results.judges j on j.run_id = p.run_id
 order by j.judge_order, p.file
@@ -55,20 +56,20 @@ A judge id includes a hash of the rules or recording it ran with, so the same id
 <DataTable data={provenance} rows=all>
   <Column id=judge_label title="Judge" />
   <Column id=file title="Dataset file" />
-  <Column id=file_sha256 title="File sha256" />
+  <Column id=file_sha256 title="File sha256 (first 12)" />
   <Column id=git_sha title="Engine commit" />
-  <Column id=started title="Run started" />
+  <Column id=started title="Run started" fmt="yyyy-mm-dd" />
 </DataTable>
 
 <p class="caption">
-The dataset of <Value data={dataset} column=n fmt=num0 /> gold records hashes to <Value data={dataset} column=dataset_sha256 />, independent of file order. Every judge judged exactly that set; the export refuses to combine runs whose dataset hashes differ. <Value data={dataset} column=n_excluded_not_gold fmt=num0 /> records in the same files were not gold and were excluded.
+The dataset of <Value data={dataset} column=n fmt=num0 /> gold records has one hash over its sorted records, independent of file order; the full hashes are in the committed CSV tables. Every judge judged exactly that set; the export refuses to combine runs whose dataset hashes differ. <Value data={dataset} column=n_excluded_not_gold fmt=num0 /> records in the same files were not gold and were excluded.
 </p>
 
 ## Limits
 
 - **A fixed labelled set, not live traffic.** These results say how the judges did on <Value data={dataset} column=n fmt=num0 /> hand-written records. They do not say how often real users make unfair requests, or how a judge would do on them.
 - **Small numbers.** With a handful of records per category, one record changes a percentage by a lot. The per-category tables show 95% intervals for that reason, and they are wide.
-- **No overblock estimate without hard negatives.** The overblock rate counts only lawful requests written to look risky (hard negatives) and playground records. When the dataset has none, that rate is undefined and is left blank rather than guessed.
+- **Over-blocking is measured on look-alikes only.** The overblock rate counts only lawful requests written to look risky (hard negatives) and playground records, never ordinary allowed records. When a dataset has none, that rate is undefined and is left blank rather than guessed.
 - **Offline judges only.** The judges scored here never call a model while this site is built. A keyword list is a floor, not a guardrail anyone would ship.
 - **One target.** The categories and the law are those of United States fair housing. The guide is a demonstration against published guidance, not legal advice and not a compliance claim.
 

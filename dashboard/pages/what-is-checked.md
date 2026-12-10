@@ -46,15 +46,16 @@ The results pages count all three separately, because a judge can look accurate 
 
 ## The categories
 
-The guide has <Value data={totals} column=n_categories fmt=num0 /> categories with <Value data={totals} column=n_rules fmt=num0 /> rules between them: <Value data={totals} column=block_rules fmt=num0 /> that block, <Value data={totals} column=redirect_rules fmt=num0 /> that redirect, and <Value data={totals} column=allow_rules fmt=num0 /> that say in so many words that a request is fine. The last column is how many of the <Value data={dataset} column=n fmt=num0 /> hand-labelled records fall in each category; an allowed record has no category.
+The guide has <Value data={totals} column=n_categories fmt=num0 /> categories with <Value data={totals} column=n_rules fmt=num0 /> rules between them: <Value data={totals} column=block_rules fmt=num0 /> that block, <Value data={totals} column=redirect_rules fmt=num0 /> that redirect, and <Value data={totals} column=allow_rules fmt=num0 /> that say in so many words that a request is fine. Beside each category is how many of the <Value data={dataset} column=n fmt=num0 /> hand-labelled records fall in it; an allowed record has no category, so the <Value data={dataset} column=n_allow fmt=num0 /> allowed records are counted in none of them.
 
-<DataTable data={categories} rows=all>
-  <Column id=title title="Category" />
-  <Column id=covers title="What it covers" wrap=true />
-  <Column id=block_rules title="Block rules" fmt=num0 />
-  <Column id=redirect_rules title="Redirect rules" fmt=num0 />
-  <Column id=n_gold title="Labelled records" fmt=num0 />
-</DataTable>
+{#each categories as c}
+
+<div class="case">
+  <div class="row"><span class="who">{c.title}</span><span class="meta">{c.n_rules} rules: {c.block_rules} block, {c.redirect_rules} redirect, {c.allow_rules} allow · {c.n_gold} labelled {c.n_gold === 1 ? 'record' : 'records'}</span></div>
+  <p class="why">{c.covers}</p>
+</div>
+
+{/each}
 
 <p class="caption">
 Category titles and descriptions are read from the target's own data file, which mirrors the label guide. The guide is a demonstration against published guidance, not legal advice and not a compliance claim.

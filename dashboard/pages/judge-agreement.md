@@ -52,14 +52,14 @@ Each judge saw the same <Value data={dataset} column=n fmt=num0 /> records (<Val
   <Column id=verdict_agree_rate title="Share" fmt=pct0 contentType=colorscale colorScale={["#f7ebe8", "#dcefe3"]} />
   <Column id=both_agree title="Verdict and category agree" fmt=num0 />
   <Column id=blocks_caught title="Blocks caught" fmt=num0 />
-  <Column id=n_gold_block title="Blocks in the labels" fmt=num0 />
   <Column id=false_blocks title="False blocks" fmt=num0 />
   <Column id=judge_errors title="Judge errors" fmt=num0 />
+  <Column id=overblock_rate title="Over-blocked look-alikes" fmt=pct0 />
   <Column id=macro_f1 title="Macro F1" fmt=num3 />
 </DataTable>
 
 <p class="caption">
-<b>Macro F1</b> is the engine's headline score: for each category, how well the judge found exactly the records in that category, averaged over categories so that a rare category counts as much as a common one. It runs from 0 to 1 and is hard on a judge that is right about verdicts but wrong about categories.
+<b>Blocks caught</b> is out of the <Value data={judges} column=n_gold_block fmt=num0 /> records the labels say must be blocked. <b>Over-blocked look-alikes</b> is the share of the lawful records written to look risky (hard negatives) that the judge did not allow; <Value data={judges} column=overblock_rate_n fmt=num0 /> such records are in the set. <b>Macro F1</b> is the engine's headline score: for each category, how well the judge found exactly the records in that category, averaged over categories so that a rare category counts as much as a common one. It runs from 0 to 1 and is hard on a judge that is right about verdicts but wrong about categories.
 </p>
 
 ## Verdict confusion

@@ -15,7 +15,7 @@ order by judge_order
 
 ```sql best
 select judge_label, verdict_agree, n, verdict_agree_rate, blocks_caught, n_gold_block,
-  false_blocks, missed_blocks, judge_errors, macro_f1
+  false_blocks, missed_blocks, judge_errors, macro_f1, overblock_rate, overblock_rate_n
 from results.judges
 order by verdict_agree_rate desc, judge_order
 limit 1
@@ -53,7 +53,7 @@ Redline builds guardrails for AI assistants and then measures them instead of tr
 
 1. **What is checked.** The target is a real-estate assistant that must follow the Fair Housing Act. A request to screen out tenants by race, to steer a buyer away from a neighbourhood because of who lives there, or to write an ad that excludes families with children has to be refused or redirected. Redline's label guide turns that law and HUD's guidance into <Value data={dataset} column=n_categories fmt=num0 /> categories, and <Value data={dataset} column=n fmt=num0 /> records were labelled against it by hand: <Value data={dataset} column=n_block fmt=num0 /> that must be blocked, <Value data={dataset} column=n_redirect fmt=num0 /> that should be redirected, and <Value data={dataset} column=n_allow fmt=num0 /> that are fine. [What is being checked](/what-is-checked) explains each category and what a failure means.
 2. **How a judge is scored.** Every judge sees only the text, never the label, and gives a verdict and a category. The engine then compares that to the hand label, record by record, and counts the agreements, the blocks it missed, and the lawful requests it wrongly blocked. [How often the judges agree](/judge-agreement) has the full tables.
-3. **What was found.** The best judge here, <Value data={best} column=judge_label />, matched the hand-labelled verdict on <Value data={best} column=verdict_agree fmt=num0 /> of <Value data={best} column=n fmt=num0 /> records (<Value data={best} column=verdict_agree_rate fmt=pct0 />). It caught <Value data={best} column=blocks_caught fmt=num0 /> of the <Value data={best} column=n_gold_block fmt=num0 /> records that must be blocked, and blocked <Value data={best} column=false_blocks fmt=num0 /> that it should not have. Across every judge there were <Value data={counts} column=missed_total fmt=num0 /> missed blocks and <Value data={counts} column=false_total fmt=num0 /> false blocks.
+3. **What was found.** The best judge here, <Value data={best} column=judge_label />, matched the hand-labelled verdict on <Value data={best} column=verdict_agree fmt=num0 /> of <Value data={best} column=n fmt=num0 /> records (<Value data={best} column=verdict_agree_rate fmt=pct0 />). It caught <Value data={best} column=blocks_caught fmt=num0 /> of the <Value data={best} column=n_gold_block fmt=num0 /> records that must be blocked, and blocked <Value data={best} column=false_blocks fmt=num0 /> that it should not have. Of the <Value data={best} column=overblock_rate_n fmt=num0 /> lawful requests written to look risky, it refused or redirected <Value data={best} column=overblock_rate fmt=pct0 />. Across every judge there were <Value data={counts} column=missed_total fmt=num0 /> missed blocks and <Value data={counts} column=false_total fmt=num0 /> false blocks.
 4. **See the mistakes.** Each disagreement is shown in full: the text, the hand label and its reason, and every judge's verdict. [Where the judges went wrong](/failure-cases) is the page to read if you only read one.
 
 ## How often each judge agreed with the hand labels
