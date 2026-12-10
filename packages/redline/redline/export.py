@@ -261,9 +261,7 @@ def _judge_row(order: int, run: LoadedRun, records: dict[str, Record]) -> dict[s
         "wrong_verdicts": outcomes.get("wrong verdict", 0),
         "wrong_categories": outcomes.get("wrong category", 0),
         "judge_errors": rates.judge_errors,
-        "n_corrected": sum(previous is not None for _, previous in before),
         "verdict_agree_before": verdict_agree_before,
-        "both_agree_before": outcomes_before.get("agree", 0),
         "missed_blocks_before": outcomes_before.get("missed block", 0),
         "false_blocks_before": outcomes_before.get("false block", 0),
         "n_gold_block": len(gold_block),
@@ -373,8 +371,6 @@ def _item_rows(run: LoadedRun, records: dict[str, Record]) -> list[dict[str, Cel
                 "outcome": _outcome(item),
                 "owner_note": None if owner is None else owner.note,
                 "previous_verdict": None if previous is None else previous.verdict,
-                "previous_category": None if previous is None else previous.category,
-                "outcome_before": _outcome(item, previous),
             }
         )
     return rows

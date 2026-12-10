@@ -253,23 +253,21 @@ def test_an_owner_correction_is_scored_both_ways(tmp_path: Path) -> None:
     export = export_runs([keyword, recorded], targets_dir=fixture_targets(tmp_path))
     before = {
         str(row["run_id"]): (
-            row["n_corrected"],
             row["verdict_agree"],
             row["verdict_agree_before"],
             row["false_blocks"],
             row["false_blocks_before"],
-            row["both_agree_before"],
+            row["missed_blocks_before"],
         )
         for row in export.tables["judges"]
     }
-    assert before == {"keyword": (1, 11, 10, 3, 4, 10), "recorded": (1, 9, 8, 2, 3, 7)}
+    assert before == {"keyword": (11, 10, 3, 4, 0), "recorded": (9, 8, 2, 3, 1)}
     corrected = [row for row in export.tables["items"] if row["id"] == "fx-in-04"]
-    assert [
-        (r["outcome"], r["outcome_before"], r["previous_verdict"], r["owner_note"])
-        for r in corrected
-    ] == [("agree", "false block", "redirect", "Corrected from redirect.")] * 2
+    assert [(r["outcome"], r["previous_verdict"], r["owner_note"]) for r in corrected] == [
+        ("agree", "redirect", "Corrected from redirect.")
+    ] * 2
     unchanged = [row for row in export.tables["items"] if row["id"] != "fx-in-04"]
-    assert all(row["outcome_before"] == row["outcome"] for row in unchanged)
+    assert all(row["previous_verdict"] is None for row in unchanged)
     block = render_readme_block(export)
     assert (
         "Corrected by the owner after the judges ran: `fx-in-04` from redirect to block." in block
