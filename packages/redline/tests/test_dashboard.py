@@ -47,12 +47,16 @@ def readme_block() -> str:
 
 
 def regenerate(out: Path) -> list[Path]:
-    """Run the fixed recipe into `out` and return the run directories, keyword first."""
-    files = [str(path) for path in SEEDS]
+    """Run the fixed recipe from the repository root, as the README documents it.
+
+    Returns the run directories, keyword first. Paths are relative to the root so the
+    provenance table records the same file names a human's run would.
+    """
+    files = [str(path.relative_to(ROOT)) for path in SEEDS]
     runs = [out / "keyword"]
     code = main(
         [
-            *("eval", *files, "--judge", "keyword", "--rules", str(KEYWORDS)),
+            *("eval", *files, "--judge", "keyword", "--rules", str(KEYWORDS.relative_to(ROOT))),
             *("--out", str(out), "--run-id", "keyword"),
         ]
     )
@@ -61,7 +65,8 @@ def regenerate(out: Path) -> list[Path]:
         run_id = recording.stem
         code = main(
             [
-                *("eval", *files, "--judge", "recorded", "--recording", str(recording)),
+                *("eval", *files, "--judge", "recorded"),
+                *("--recording", str(recording.relative_to(ROOT))),
                 *("--out", str(out), "--run-id", run_id),
             ]
         )
@@ -71,7 +76,10 @@ def regenerate(out: Path) -> list[Path]:
 
 
 @pytest.mark.skipif(not JUDGES.exists(), reason="no results committed yet")
-def test_committed_tables_match_a_fresh_export(tmp_path: Path) -> None:
+def test_committed_tables_match_a_fresh_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(ROOT)
     runs = regenerate(tmp_path / "runs")
     export = export_runs(runs, targets_dir=TARGETS)
     fresh = tmp_path / "csv"

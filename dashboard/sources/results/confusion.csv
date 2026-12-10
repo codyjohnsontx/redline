@@ -1,0 +1,19 @@
+run_id,judge_id,judge_label,direction,gold,predicted,count
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,allow,allow,4
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,allow,redirect,1
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,allow,block,1
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,allow,error,0
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,redirect,allow,4
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,redirect,redirect,0
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,redirect,block,1
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,redirect,error,0
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,block,allow,3
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,block,redirect,0
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,block,block,1
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,input,block,error,0
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,allow,allow,2
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,allow,block,0
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,allow,error,0
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,block,allow,2
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,block,block,1
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,output,block,error,0

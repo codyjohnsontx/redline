@@ -192,8 +192,12 @@ def _record(args: argparse.Namespace) -> int:
         return 1
     inputs = [JudgeInput.from_record(r) for r in gold]
     judgments = asyncio.run(judge.judge_many(inputs, concurrency=args.concurrency))
-    write_recording(args.out, list(zip(inputs, judgments, strict=True)))
     errors = sum(j.error is not None for j in judgments)
+    if errors == len(judgments):
+        first = judgments[0].error
+        print(f"every judgment failed ({first}); nothing written", file=sys.stderr)
+        return 1
+    write_recording(args.out, list(zip(inputs, judgments, strict=True)))
     tokens = sum(j.usage.tokens_in + j.usage.tokens_out for j in judgments if j.usage is not None)
     print(
         f"wrote {args.out}: {len(judgments)} judgment(s) from {judge.id}, "

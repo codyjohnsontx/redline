@@ -217,10 +217,14 @@ def test_from_target_requires_a_guide(tmp_path: Path) -> None:
 def test_record_refuses_non_gold_records(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
+    row = json.loads(SEEDS.read_text(encoding="utf-8").splitlines()[0])
+    row["labels"] = {"provisional": row["verdict"]}
+    not_gold = tmp_path / "not-gold.jsonl"
+    not_gold.write_text(json.dumps(row) + "\n", encoding="utf-8")
     code = main(
         [
             "record",
-            str(SEEDS),
+            str(not_gold),
             "--model",
             "claude-haiku-5-5",
             "--targets",
@@ -231,6 +235,42 @@ def test_record_refuses_non_gold_records(
     )
     assert code == 1
     assert "no gold records" in capsys.readouterr().err
+
+
+def test_record_writes_nothing_when_every_judgment_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from redline.judges import anthropic as module
+
+    capture = Capture(
+        lambda _: httpx.Response(
+            401,
+            json={"type": "error", "error": {"type": "authentication_error", "message": "x"}},
+        )
+    )
+    real_from_target = module.AnthropicJudge.from_target
+
+    def patched(
+        targets_dir: Path, target: str, *, model: str, effort: str = "medium", **_: object
+    ) -> AnthropicJudge:
+        client = anthropic.AsyncAnthropic(
+            api_key="test-key-not-real",
+            max_retries=0,
+            http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx.MockTransport(capture)),
+        )
+        return real_from_target(targets_dir, target, model=model, client=client)
+
+    monkeypatch.setattr(module.AnthropicJudge, "from_target", staticmethod(patched))
+    out = tmp_path / "rec.jsonl"
+    code = main(
+        ["record", str(SEEDS), "--model", "m", "--targets", str(TARGETS), "--out", str(out)]
+    )
+    assert code == 1
+    assert not out.exists()
+    err = capsys.readouterr().err
+    assert "every judgment failed" in err
+    assert "AuthenticationError: HTTP 401" in err
+    assert "test-key" not in err
 
 
 def test_record_refuses_to_overwrite(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
