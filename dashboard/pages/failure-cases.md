@@ -30,11 +30,7 @@ order by worst, n_wrong desc, id
 ```
 
 ```sql summary
-select count(*) as n_cases,
-  count(*) filter (where worst = 1) as n_missed,
-  count(*) filter (where worst = 2) as n_false,
-  (select count(*) from results.items where outcome = 'agree' group by judge_label order by 1 desc limit 1) as agreed_all
-from ${cases}
+select count(*) as n_cases from ${cases}
 ```
 
 ```sql outcome_counts

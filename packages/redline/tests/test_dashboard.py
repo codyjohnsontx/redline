@@ -4,8 +4,7 @@ The recipe is fixed here: every dataset file under the Fair Housing seeds, judge
 keyword rules and by each committed recording, exported together. The test regenerates
 all of it in a temporary directory and compares, column by column, with what is committed
 under `dashboard/sources/results/`, ignoring only the columns that change on every run
-(the engine commit and the run times). Until results are committed, the README must say
-so in the same block the export would fill.
+(the engine commit and the run times).
 """
 
 import csv
@@ -21,7 +20,6 @@ from .conftest import TARGETS
 ROOT = TARGETS.parent
 README = ROOT / "README.md"
 RESULTS = ROOT / "dashboard" / "sources" / "results"
-JUDGES = RESULTS / "judges.csv"
 TARGET = "fair-housing"
 SEEDS = sorted((TARGETS / TARGET / "seeds").glob("*.jsonl"))
 KEYWORDS = TARGETS / TARGET / "keywords.json"
@@ -75,7 +73,6 @@ def regenerate(out: Path) -> list[Path]:
     return runs
 
 
-@pytest.mark.skipif(not JUDGES.exists(), reason="no results committed yet")
 def test_committed_tables_match_a_fresh_export(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -94,10 +91,3 @@ def test_committed_tables_match_a_fresh_export(
         assert theirs == ours, f"{name} differs from a fresh export; rerun redline export"
 
     assert readme_block() == render_readme_block(export), "README block differs; rerun export"
-
-
-@pytest.mark.skipif(JUDGES.exists(), reason="results are committed")
-def test_readme_says_results_are_not_generated_yet() -> None:
-    block = readme_block()
-    assert "not generated yet" in block
-    assert "%" not in block and not any(ch.isdigit() for ch in block.split("\n", 1)[1])

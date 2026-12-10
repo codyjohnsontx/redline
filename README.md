@@ -82,9 +82,13 @@ A judge error counts as a miss for per-category recall and block recall. The blo
 
 ### Export and dashboard
 
-`redline export` turns several runs of the same dataset into the dashboard's tables:
+`redline export` turns several runs of the same dataset into the dashboard's tables. The committed results come from these two runs over the Fair Housing seeds, one per judge, then one export:
 
 ```sh
+uv run redline eval targets/fair-housing/seeds/*.jsonl --judge keyword \
+  --rules targets/fair-housing/keywords.json --out results --run-id keyword
+uv run redline eval targets/fair-housing/seeds/*.jsonl --judge recorded \
+  --recording targets/fair-housing/recordings/claude-haiku-5-5.jsonl --out results --run-id claude-haiku-5-5
 uv run redline export results/keyword results/claude-haiku-5-5 \
   --out dashboard/sources/results --readme README.md
 ```
