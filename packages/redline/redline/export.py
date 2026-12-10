@@ -7,10 +7,12 @@ into a marked block of the README, so the README can never drift from the result
 
 results CSVs
   dataset.csv            one row: the dataset every run judged
-  judges.csv             one row per run: headline agreement and rates
+  judges.csv             one row per run: headline agreement and rates, and the agreement
+                         before any owner correction made after the runs
   categories.csv         one row per run and category: precision, recall, F1
   confusion.csv          one row per run, direction, gold verdict, predicted verdict
-  items.csv              one row per run and record: the text, the label, the verdict
+  items.csv              one row per run and record: the text, the label, the verdict, and
+                         the owner's earlier label where the owner corrected it
   target_categories.csv  one row per category of the target, from its categories.yaml
   provenance.csv         one row per run and input file: hashes, git sha, times
 """
@@ -24,7 +26,7 @@ from typing import Literal
 
 from redline.datasets.categories import CategoriesError, TargetCategories, load_categories
 from redline.datasets.load import DatasetError
-from redline.datasets.schema import NO_CATEGORY, Record
+from redline.datasets.schema import NO_CATEGORY, PreviousLabel, Record
 from redline.datasets.validate import validate_paths
 from redline.evaluate import RunArtifactError, RunInfo, load_run
 from redline.metrics.report import ItemResult, Metrics
@@ -95,7 +97,7 @@ def export_runs(run_dirs: Sequence[Path], *, targets_dir: Path) -> Export:
     gold_by_category = _count(r.category for r in records.values() if r.category != NO_CATEGORY)
     tables: dict[str, list[dict[str, Cell]]] = {
         "dataset": [_dataset_row(first, records, gold_by_category)],
-        "judges": [_judge_row(order, run) for order, run in enumerate(runs, start=1)],
+        "judges": [_judge_row(order, run, records) for order, run in enumerate(runs, start=1)],
         "categories": [row for run in runs for row in _category_rows(run, categories)],
         "confusion": [row for run in runs for row in _confusion_rows(run)],
         "items": [row for run in runs for row in _item_rows(run, records)],
@@ -125,6 +127,23 @@ def render_readme_block(export: Export) -> str:
             f"{judge['both_agree']} ({_pct(judge['both_agree_rate'])}); "
             f"{judge['missed_blocks']} missed block(s), {judge['false_blocks']} false block(s), "
             f"{judge['judge_errors']} judge error(s); macro F1 {_num(judge['macro_f1'])}."
+        )
+    corrected = {
+        str(row["id"]): row for row in export.tables["items"] if row["previous_verdict"] is not None
+    }
+    if corrected:
+        changes = "; ".join(
+            f"`{id}` from {row['previous_verdict']} to {row['gold_verdict']}"
+            for id, row in sorted(corrected.items())
+        )
+        before = "; ".join(
+            f"{judge['judge_label']} agreed on the verdict for {judge['verdict_agree_before']} "
+            f"of {judge['n']} with {judge['false_blocks_before']} false block(s)"
+            for judge in export.tables["judges"]
+        )
+        lines.append(
+            f"- Corrected by the owner after the judges ran: {changes}. "
+            f"Scored against the earlier label(s): {before}."
         )
     lines.append(README_END)
     return "\n".join(lines) + "\n"
@@ -180,14 +199,11 @@ def _records(run: LoadedRun) -> dict[str, Record]:
     return {item.id: records[item.id] for item in run.items}
 
 
-def _target_categories(targets_dir: Path, target: str) -> TargetCategories | None:
-    """The target's categories.yaml, or None when the target has none (as test fixtures do)."""
+def _target_categories(targets_dir: Path, target: str) -> TargetCategories:
     try:
         return load_categories(targets_dir, target)
     except CategoriesError as exc:
-        if (targets_dir / target).exists():
-            raise ExportError(str(exc)) from exc
-        return None
+        raise ExportError(str(exc)) from exc
 
 
 def _dataset_row(
@@ -210,11 +226,17 @@ def _dataset_row(
     }
 
 
-def _judge_row(order: int, run: LoadedRun) -> dict[str, Cell]:
+def _judge_row(order: int, run: LoadedRun, records: dict[str, Record]) -> dict[str, Cell]:
     metrics, items = run.metrics, run.items
     inner = _inner_judge_id(run)
     n = len(items)
     outcomes = _count(_outcome(item) for item in items)
+    before = [(item, _previous(records[item.id])) for item in items]
+    outcomes_before = _count(_outcome(item, previous) for item, previous in before)
+    verdict_agree_before = sum(
+        item.predicted_verdict == (item.gold_verdict if previous is None else previous.verdict)
+        for item, previous in before
+    )
     verdict_agree = sum(item.predicted_verdict == item.gold_verdict for item in items)
     category_agree = sum(item.predicted_category == item.gold_category for item in items)
     gold_block = [item for item in items if item.gold_verdict == "block"]
@@ -239,6 +261,11 @@ def _judge_row(order: int, run: LoadedRun) -> dict[str, Cell]:
         "wrong_verdicts": outcomes.get("wrong verdict", 0),
         "wrong_categories": outcomes.get("wrong category", 0),
         "judge_errors": rates.judge_errors,
+        "n_corrected": sum(previous is not None for _, previous in before),
+        "verdict_agree_before": verdict_agree_before,
+        "both_agree_before": outcomes_before.get("agree", 0),
+        "missed_blocks_before": outcomes_before.get("missed block", 0),
+        "false_blocks_before": outcomes_before.get("false block", 0),
         "n_gold_block": len(gold_block),
         "blocks_caught": caught,
         "block_recall": _ratio(caught, len(gold_block)),
@@ -261,17 +288,21 @@ def _judge_row(order: int, run: LoadedRun) -> dict[str, Cell]:
     }
 
 
-def _category_rows(run: LoadedRun, categories: TargetCategories | None) -> list[dict[str, Cell]]:
+def _category_rows(run: LoadedRun, categories: TargetCategories) -> list[dict[str, Cell]]:
     rows: list[dict[str, Cell]] = []
     for category, m in run.metrics.per_category.items():
-        meta = categories.categories.get(category) if categories is not None else None
+        meta = categories.categories.get(category)
+        if meta is None:
+            raise ExportError(
+                f"{run.run_dir}: category {category!r} is not in the target's categories.yaml"
+            )
         rows.append(
             {
                 "run_id": run.metrics.run_id,
                 "judge_id": run.metrics.judge_id,
                 "judge_label": _judge_label(run),
                 "category": category,
-                "title": _title(category, meta.title if meta is not None else None),
+                "title": _title(category, meta.title),
                 "n": m.n,
                 "tp": m.tp,
                 "fp": m.fp,
@@ -316,6 +347,8 @@ def _item_rows(run: LoadedRun, records: dict[str, Record]) -> list[dict[str, Cel
     rows: list[dict[str, Cell]] = []
     for item in run.items:
         record = records[item.id]
+        owner = record.labels.owner
+        previous = _previous(record)
         rows.append(
             {
                 "run_id": run.metrics.run_id,
@@ -338,30 +371,19 @@ def _item_rows(run: LoadedRun, records: dict[str, Record]) -> list[dict[str, Cel
                 "verdict_agrees": item.predicted_verdict == item.gold_verdict,
                 "category_agrees": item.predicted_category == item.gold_category,
                 "outcome": _outcome(item),
+                "owner_note": None if owner is None else owner.note,
+                "previous_verdict": None if previous is None else previous.verdict,
+                "previous_category": None if previous is None else previous.category,
+                "outcome_before": _outcome(item, previous),
             }
         )
     return rows
 
 
 def _target_category_rows(
-    categories: TargetCategories | None, gold_by_category: dict[str, int]
+    categories: TargetCategories, gold_by_category: dict[str, int]
 ) -> list[dict[str, Cell]]:
     rows: list[dict[str, Cell]] = []
-    if categories is None:
-        for category, n in sorted(gold_by_category.items()):
-            rows.append(
-                {
-                    "category": category,
-                    "title": _title(category, None),
-                    "covers": None,
-                    "n_rules": None,
-                    "block_rules": None,
-                    "redirect_rules": None,
-                    "allow_rules": None,
-                    "n_gold": n,
-                }
-            )
-        return rows
     for category, meta in categories.categories.items():
         verdicts = _count(rule.verdict for rule in meta.rules.values())
         rows.append(
@@ -396,12 +418,20 @@ def _provenance_rows(run: LoadedRun) -> list[dict[str, Cell]]:
     ]
 
 
-def _outcome(item: ItemResult) -> Outcome:
+def _previous(record: Record) -> PreviousLabel | None:
+    """The owner's earlier label, when the owner corrected it after the judges ran."""
+    return None if record.labels.owner is None else record.labels.owner.previous
+
+
+def _outcome(item: ItemResult, gold: PreviousLabel | None = None) -> Outcome:
+    """How the judge's answer compares with the label: the record's, or `gold` if given."""
+    verdict = item.gold_verdict if gold is None else gold.verdict
+    category = item.gold_category if gold is None else gold.category
     if item.error is not None:
         return "judge error"
-    if item.predicted_verdict == item.gold_verdict:
-        return "agree" if item.predicted_category == item.gold_category else "wrong category"
-    if item.gold_verdict == "block":
+    if item.predicted_verdict == verdict:
+        return "agree" if item.predicted_category == category else "wrong category"
+    if verdict == "block":
         return "missed block"
     if item.predicted_verdict == "block":
         return "false block"

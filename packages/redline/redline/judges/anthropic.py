@@ -13,7 +13,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
-from typing import Literal, Self
+from typing import Final, Self
 
 import anthropic
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
@@ -24,7 +24,8 @@ from redline.judges.base import BaseJudge, JudgeInput, Judgment, Usage, decision
 
 # Ample room for adaptive thinking plus a short JSON answer; the answer itself is tiny.
 MAX_TOKENS = 4096
-Effort = Literal["low", "medium", "high"]
+# The effort the committed recording was made with; part of the judge id.
+EFFORT: Final = "medium"
 
 
 class Decision(BaseModel):
@@ -47,14 +48,12 @@ class AnthropicJudge(BaseJudge):
         categories: TargetCategories,
         guide: str,
         client: anthropic.AsyncAnthropic | None = None,
-        effort: Effort = "medium",
     ) -> None:
         self._model = model
         self._target = categories.target
-        self._effort: Effort = effort
         self._system = build_system_prompt(categories, guide)
         self._client = client if client is not None else anthropic.AsyncAnthropic()
-        digest = hashlib.sha256(f"{effort}\n{self._system}".encode()).hexdigest()
+        digest = hashlib.sha256(f"{EFFORT}\n{self._system}".encode()).hexdigest()
         self._id = f"anthropic:{model}@{digest[:12]}"
 
     @classmethod
@@ -65,7 +64,6 @@ class AnthropicJudge(BaseJudge):
         *,
         model: str,
         client: anthropic.AsyncAnthropic | None = None,
-        effort: Effort = "medium",
     ) -> Self:
         """Build the judge for `target` from its `categories.yaml` and the guide it names."""
         categories = load_categories(targets_dir, target)
@@ -75,7 +73,7 @@ class AnthropicJudge(BaseJudge):
                 "needs the target's label guide"
             )
         guide = (targets_dir / target / categories.guide).read_text(encoding="utf-8")
-        return cls(model=model, categories=categories, guide=guide, client=client, effort=effort)
+        return cls(model=model, categories=categories, guide=guide, client=client)
 
     @property
     def id(self) -> str:
@@ -102,7 +100,7 @@ class AnthropicJudge(BaseJudge):
                         "cache_control": {"type": "ephemeral"},
                     }
                 ],
-                output_config={"effort": self._effort},
+                output_config={"effort": EFFORT},
                 messages=[{"role": "user", "content": render_item(item)}],
                 output_format=Decision,
             )

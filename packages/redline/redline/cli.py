@@ -56,7 +56,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=Path("targets"),
         help="directory holding <target>/categories.yaml and its guide (default: targets)",
     )
-    record.add_argument("--effort", choices=["low", "medium", "high"], default="medium")
     record.add_argument("--concurrency", type=int, default=4)
 
     report = commands.add_parser("report", help="summarize an eval run as Markdown")
@@ -184,9 +183,7 @@ def _record(args: argparse.Namespace) -> int:
         print(f"records span several targets {targets}; record one at a time", file=sys.stderr)
         return 1
     try:
-        judge = AnthropicJudge.from_target(
-            args.targets, targets[0], model=args.model, effort=args.effort
-        )
+        judge = AnthropicJudge.from_target(args.targets, targets[0], model=args.model)
     except (CategoriesError, ValueError, OSError) as exc:
         print(f"cannot build the model judge: {exc}", file=sys.stderr)
         return 1

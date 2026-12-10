@@ -85,6 +85,20 @@ def test_owner_gold_must_match_record() -> None:
     rejects(record, "must match labels.owner")
 
 
+def test_owner_previous_label_must_differ_from_the_current_one() -> None:
+    record = by_id("fh-seed-001")
+    owner = record["labels"]["owner"]
+    owner["previous"] = {"verdict": owner["verdict"], "category": owner["category"]}
+    rejects(record, "labels.owner.previous must differ from the current label")
+
+
+def test_owner_previous_verdict_is_checked_against_direction() -> None:
+    record = by_id("fh-seed-002")
+    owner = record["labels"]["owner"]
+    owner["previous"] = {"verdict": "redirect", "category": owner["category"]}
+    rejects(record, "labels.owner.previous.verdict 'redirect' is not valid")
+
+
 def test_owner_audit_overrides_agreement() -> None:
     record = by_id("fh-flip-001")
     record["labels"]["owner"] = {

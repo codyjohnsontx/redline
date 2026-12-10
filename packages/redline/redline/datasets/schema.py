@@ -70,11 +70,18 @@ class SecondLabel(_Model):
     category: CategoryId
 
 
+class PreviousLabel(_Model):
+    verdict: Verdict
+    category: CategoryId
+
+
 class OwnerLabel(_Model):
     verdict: Verdict
     category: CategoryId
     audited: date
     note: NonEmpty | None = None
+    # The owner's earlier label, when the owner corrected it after judges had run.
+    previous: PreviousLabel | None = None
 
 
 class Labels(_Model):
@@ -115,6 +122,10 @@ class Record(_Model):
             verdicts.append(("labels.second.verdict", self.labels.second.verdict))
         if self.labels.owner is not None:
             verdicts.append(("labels.owner.verdict", self.labels.owner.verdict))
+            if self.labels.owner.previous is not None:
+                verdicts.append(
+                    ("labels.owner.previous.verdict", self.labels.owner.previous.verdict)
+                )
         for field, verdict in verdicts:
             if verdict not in allowed:
                 raise ValueError(
@@ -155,6 +166,12 @@ class Record(_Model):
                 raise ValueError("labels.owner is present, so labels.gold_basis must be 'owner'")
             if (labels.owner.verdict, labels.owner.category) != (self.verdict, self.category):
                 raise ValueError("verdict and category must match labels.owner")
+            previous = labels.owner.previous
+            if previous is not None and (previous.verdict, previous.category) == (
+                self.verdict,
+                self.category,
+            ):
+                raise ValueError("labels.owner.previous must differ from the current label")
         elif labels.gold_basis == "owner":
             raise ValueError("labels.gold_basis 'owner' requires labels.owner")
         elif labels.gold_basis == "agreement":

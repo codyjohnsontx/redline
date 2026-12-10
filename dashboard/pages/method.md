@@ -19,6 +19,20 @@ join results.judges j on j.run_id = p.run_id
 order by j.judge_order, p.file
 ```
 
+```sql corrections
+select distinct id, text, previous_verdict, gold_verdict, owner_note
+from results.items
+where previous_verdict is not null
+order by id
+```
+
+```sql before_after
+select judge_label, n, verdict_agree_before, verdict_agree, false_blocks_before, false_blocks,
+  missed_blocks_before, missed_blocks
+from results.judges
+order by judge_order
+```
+
 ```sql generated
 select min(started) as first_started, max(finished) as last_finished,
   min(git_sha) as git_sha, count(distinct git_sha) as n_shas
@@ -51,6 +65,31 @@ Everything on this site is computed by the Redline engine from a fixed, hand-lab
 - **Recorded** means the judge's saved answers were replayed, one per input, matched by the text's content. The scoring can be rerun and checked any number of times without calling the model again, and the recording's hash is part of the judge id, so the same id always means the same answers.
 
 A judge id includes a hash of the rules or recording it ran with, so the same id always means the same behaviour.
+
+{#if corrections.length > 0}
+
+## A label corrected after the runs
+
+{#each corrections as c}
+<p>
+Record {c.id}, "{c.text}", was labelled <span class="verdict {c.previous_verdict}">{c.previous_verdict}</span> when the judges ran, and the owner then corrected it to <span class="verdict {c.gold_verdict}">{c.gold_verdict}</span>. {c.owner_note}
+</p>
+{/each}
+
+No judge was run again: the same saved answers were scored against both labels. Every other page uses the corrected label; this table shows the result both ways.
+
+<DataTable data={before_after} rows=all>
+  <Column id=judge_label title="Judge" />
+  <Column id=n title="Records" fmt=num0 />
+  <Column id=verdict_agree_before title="Verdict agrees, earlier label" fmt=num0 />
+  <Column id=verdict_agree title="Verdict agrees, corrected label" fmt=num0 />
+  <Column id=false_blocks_before title="False blocks, earlier label" fmt=num0 />
+  <Column id=false_blocks title="False blocks, corrected label" fmt=num0 />
+  <Column id=missed_blocks_before title="Missed blocks, earlier label" fmt=num0 />
+  <Column id=missed_blocks title="Missed blocks, corrected label" fmt=num0 />
+</DataTable>
+
+{/if}
 
 ## Where the data came from
 

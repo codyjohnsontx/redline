@@ -214,6 +214,21 @@ def test_validate_rejects_unknown_second_label_category(
     )
 
 
+def test_validate_rejects_unknown_previous_owner_category(
+    write_records: WriteRecords, capsys: pytest.CaptureFixture[str]
+) -> None:
+    records = sample_dicts()
+    records[0]["labels"]["owner"]["previous"] = {"verdict": "redirect", "category": "familial"}
+    path = write_records(records)
+    assert main(["validate", "--targets", str(TARGETS), str(path)]) == 1
+    err = capsys.readouterr().err
+    assert (
+        f"{path}:1: labels.owner.previous.category: record 'fh-seed-001' names category "
+        f"'familial', which is not a category in {TARGETS / 'fair-housing' / 'categories.yaml'}"
+        in err
+    )
+
+
 def test_validate_accepts_disagreeing_second_label(
     write_records: WriteRecords, capsys: pytest.CaptureFixture[str]
 ) -> None:

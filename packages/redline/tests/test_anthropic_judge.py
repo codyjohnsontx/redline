@@ -250,9 +250,7 @@ def test_record_writes_nothing_when_every_judgment_fails(
     )
     real_from_target = module.AnthropicJudge.from_target
 
-    def patched(
-        targets_dir: Path, target: str, *, model: str, effort: str = "medium", **_: object
-    ) -> AnthropicJudge:
+    def patched(targets_dir: Path, target: str, *, model: str, **_: object) -> AnthropicJudge:
         client = anthropic.AsyncAnthropic(
             api_key="test-key-not-real",
             max_retries=0,
@@ -312,9 +310,7 @@ def test_recording_round_trips_through_the_recorded_judge(
     capture = Capture(respond)
     real_from_target = module.AnthropicJudge.from_target
 
-    def patched(
-        targets_dir: Path, target: str, *, model: str, effort: str = "medium", **_: object
-    ) -> AnthropicJudge:
+    def patched(targets_dir: Path, target: str, *, model: str, **_: object) -> AnthropicJudge:
         client = anthropic.AsyncAnthropic(
             api_key="test-key-not-real",
             max_retries=0,

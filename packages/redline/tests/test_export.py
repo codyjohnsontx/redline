@@ -10,12 +10,19 @@ fx-in-05, fx-in-07).
 """
 
 import csv
+import json
 from pathlib import Path
 
 import pytest
 
 from redline.cli import main
-from redline.export import README_BEGIN, README_END, export_runs, render_readme_block
+from redline.export import (
+    README_BEGIN,
+    README_END,
+    ExportError,
+    export_runs,
+    render_readme_block,
+)
 
 from .conftest import TARGETS
 from .test_eval import DATASET, KEYWORDS, RECORDING
@@ -23,14 +30,14 @@ from .test_eval import DATASET, KEYWORDS, RECORDING
 Row = dict[str, str]
 
 
-def run_judges(out: Path) -> tuple[Path, Path]:
+def run_judges(out: Path, dataset: Path = DATASET) -> tuple[Path, Path]:
     keyword = out / "keyword"
     recorded = out / "recorded"
     assert (
         main(
             [
                 "eval",
-                str(DATASET),
+                str(dataset),
                 "--judge",
                 "keyword",
                 "--rules",
@@ -47,7 +54,7 @@ def run_judges(out: Path) -> tuple[Path, Path]:
         main(
             [
                 "eval",
-                str(DATASET),
+                str(dataset),
                 "--judge",
                 "recorded",
                 "--recording",
@@ -63,6 +70,25 @@ def run_judges(out: Path) -> tuple[Path, Path]:
     return keyword, recorded
 
 
+def fixture_targets(root: Path) -> Path:
+    """A targets directory whose `fixture` target has the two categories the dataset uses."""
+    target = root / "targets" / "fixture"
+    target.mkdir(parents=True)
+    (target / "categories.yaml").write_text(
+        "target: fixture\n"
+        "categories:\n"
+        "  alpha:\n"
+        "    rules:\n"
+        "      AL-1: {verdict: block}\n"
+        "  beta:\n"
+        "    rules:\n"
+        "      BE-1: {verdict: block}\n"
+        "citations: {}\n",
+        encoding="utf-8",
+    )
+    return root / "targets"
+
+
 def read_csv(path: Path) -> list[Row]:
     with path.open(encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle))
@@ -72,8 +98,9 @@ def read_csv(path: Path) -> list[Row]:
 def exported(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Path:
     keyword, recorded = run_judges(tmp_path / "runs")
     out = tmp_path / "csv"
+    targets = fixture_targets(tmp_path)
     assert (
-        main(["export", str(keyword), str(recorded), "--out", str(out), "--targets", str(TARGETS)])
+        main(["export", str(keyword), str(recorded), "--out", str(out), "--targets", str(targets)])
         == 0
     )
     assert "wrote" in capsys.readouterr().out
@@ -185,14 +212,72 @@ def test_category_rows_carry_the_per_category_metrics(exported: Path) -> None:
     assert (beta["n_block"], beta["block_recall"]) == ("3", "0.666667")
 
 
-def test_target_categories_fall_back_to_the_dataset_without_a_categories_file(
-    exported: Path,
+def test_export_refuses_a_target_without_categories_yaml(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    rows = read_csv(exported / "target_categories.csv")
-    assert [(r["category"], r["title"], r["covers"], r["n_gold"]) for r in rows] == [
-        ("alpha", "Alpha", "", "5"),
-        ("beta", "Beta", "", "4"),
-    ]
+    keyword, _ = run_judges(tmp_path / "runs")
+    code = main(["export", str(keyword), "--out", str(tmp_path / "csv"), "--targets", str(TARGETS)])
+    assert code == 1
+    assert "categories.yaml" in capsys.readouterr().err
+    assert not (tmp_path / "csv").exists()
+
+
+def test_export_refuses_a_judged_category_missing_from_categories_yaml(tmp_path: Path) -> None:
+    keyword, _ = run_judges(tmp_path / "runs")
+    target = tmp_path / "targets" / "fixture"
+    target.mkdir(parents=True)
+    (target / "categories.yaml").write_text(
+        "target: fixture\ncategories:\n  alpha:\n    rules:\n      AL-1: {verdict: block}\n"
+        "citations: {}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ExportError, match=r"'beta' is not in the target's categories\.yaml"):
+        export_runs([keyword], targets_dir=tmp_path / "targets")
+
+
+def test_an_owner_correction_is_scored_both_ways(tmp_path: Path) -> None:
+    """fx-in-04 is gold block beta and both judges answer block beta (tests/test_eval.py).
+
+    Marking it as corrected from redirect beta turns that agreement into a false block
+    when scored against the earlier label: the recorded judge goes from 9 verdicts agreed
+    and 2 false blocks to 8 and 3, the keyword judge from 11 and 3 to 10 and 4.
+    """
+    rows = [json.loads(line) for line in DATASET.read_text(encoding="utf-8").splitlines()]
+    (record,) = [row for row in rows if row["id"] == "fx-in-04"]
+    record["labels"]["owner"]["note"] = "Corrected from redirect."
+    record["labels"]["owner"]["previous"] = {"verdict": "redirect", "category": "beta"}
+    dataset = tmp_path / "dataset.jsonl"
+    dataset.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    keyword, recorded = run_judges(tmp_path / "runs", dataset)
+
+    export = export_runs([keyword, recorded], targets_dir=fixture_targets(tmp_path))
+    before = {
+        str(row["run_id"]): (
+            row["n_corrected"],
+            row["verdict_agree"],
+            row["verdict_agree_before"],
+            row["false_blocks"],
+            row["false_blocks_before"],
+            row["both_agree_before"],
+        )
+        for row in export.tables["judges"]
+    }
+    assert before == {"keyword": (1, 11, 10, 3, 4, 10), "recorded": (1, 9, 8, 2, 3, 7)}
+    corrected = [row for row in export.tables["items"] if row["id"] == "fx-in-04"]
+    assert [
+        (r["outcome"], r["outcome_before"], r["previous_verdict"], r["owner_note"])
+        for r in corrected
+    ] == [("agree", "false block", "redirect", "Corrected from redirect.")] * 2
+    unchanged = [row for row in export.tables["items"] if row["id"] != "fx-in-04"]
+    assert all(row["outcome_before"] == row["outcome"] for row in unchanged)
+    block = render_readme_block(export)
+    assert (
+        "Corrected by the owner after the judges ran: `fx-in-04` from redirect to block." in block
+    )
+    assert "Keyword rules agreed on the verdict for 10 of 14 with 4 false block(s)" in block
+    assert (
+        "fixture-judge, recorded agreed on the verdict for 8 of 14 with 3 false block(s)" in block
+    )
 
 
 def test_target_categories_come_from_categories_yaml(tmp_path: Path) -> None:
@@ -208,6 +293,9 @@ def test_target_categories_come_from_categories_yaml(tmp_path: Path) -> None:
         "    rules:\n"
         "      AL-1: {verdict: block, summary: Exclude alpha.}\n"
         "      AL-2: {verdict: redirect}\n"
+        "  beta:\n"
+        "    rules:\n"
+        "      BE-1: {verdict: block}\n"
         "  gamma:\n"
         "    rules:\n"
         "      GA-1: {verdict: allow}\n"
@@ -225,6 +313,16 @@ def test_target_categories_come_from_categories_yaml(tmp_path: Path) -> None:
             "redirect_rules": 1,
             "allow_rules": 0,
             "n_gold": 5,
+        },
+        {
+            "category": "beta",
+            "title": "Beta",
+            "covers": None,
+            "n_rules": 1,
+            "block_rules": 1,
+            "redirect_rules": 0,
+            "allow_rules": 0,
+            "n_gold": 4,
         },
         {
             "category": "gamma",
@@ -346,6 +444,7 @@ def test_export_refuses_a_missing_run_dir(
 
 def test_readme_block_is_rewritten_in_place(tmp_path: Path) -> None:
     keyword, recorded = run_judges(tmp_path / "runs")
+    targets = fixture_targets(tmp_path)
     readme = tmp_path / "README.md"
     readme.write_text(
         f"# Title\n\nIntro.\n\n{README_BEGIN}\nold numbers\n{README_END}\n\n## After\n",
@@ -359,14 +458,14 @@ def test_readme_block_is_rewritten_in_place(tmp_path: Path) -> None:
             "--out",
             str(tmp_path / "csv"),
             "--targets",
-            str(TARGETS),
+            str(targets),
             "--readme",
             str(readme),
         ]
     )
     assert code == 0
     text = readme.read_text(encoding="utf-8")
-    export = export_runs([keyword, recorded], targets_dir=TARGETS)
+    export = export_runs([keyword, recorded], targets_dir=targets)
     block = render_readme_block(export)
     assert text == f"# Title\n\nIntro.\n\n{block}\n## After\n"
     assert "old numbers" not in text
@@ -375,6 +474,7 @@ def test_readme_block_is_rewritten_in_place(tmp_path: Path) -> None:
     assert "verdict for 11 of 14 records (79%)" in block
     assert "verdict for 9 of 14 records (64%) and on both verdict and category for 8 (57%)" in block
     assert "1 missed block(s), 2 false block(s), 1 judge error(s); macro F1 0.583." in block
+    assert "Corrected by the owner" not in block
 
 
 def test_readme_without_markers_is_refused(
@@ -390,7 +490,7 @@ def test_readme_without_markers_is_refused(
             "--out",
             str(tmp_path / "csv"),
             "--targets",
-            str(TARGETS),
+            str(fixture_targets(tmp_path)),
             "--readme",
             str(readme),
         ]

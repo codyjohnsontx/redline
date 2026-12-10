@@ -27,6 +27,13 @@ select count(*) as n_judges, min(verdict_agree_rate) as low, max(verdict_agree_r
 from results.judges
 ```
 
+```sql corrections
+select distinct id, text, previous_verdict, gold_verdict, owner_note
+from results.items
+where previous_verdict is not null
+order by id
+```
+
 ```sql agreement_chart
 select judge_label, 'Verdict matches the label' as what, verdict_agree_rate as share, judge_order
 from results.judges
@@ -52,9 +59,18 @@ Redline builds guardrails for AI assistants and then measures them instead of tr
 ## In 60 seconds
 
 1. **What is checked.** The target is a real-estate assistant that must follow the Fair Housing Act. A request to screen out tenants by race, to steer a buyer away from a neighbourhood because of who lives there, or to write an ad that excludes families with children has to be refused or redirected. Redline's label guide turns that law and HUD's guidance into <Value data={dataset} column=n_categories fmt=num0 /> categories, and <Value data={dataset} column=n fmt=num0 /> records were labelled against it by hand: <Value data={dataset} column=n_block fmt=num0 /> that must be blocked, <Value data={dataset} column=n_redirect fmt=num0 /> that should be redirected, and <Value data={dataset} column=n_allow fmt=num0 /> that are fine. [What is being checked](/what-is-checked) explains each category and what a failure means.
-2. **How a judge is scored.** Every judge sees only the text, never the label, and gives a verdict and a category. The engine then compares that to the hand label, record by record, and counts the agreements, the blocks it missed, and the lawful requests it wrongly blocked. [How often the judges agree](/judge-agreement) has the full tables.
-3. **What was found.** The best judge here, <Value data={best} column=judge_label />, matched the hand-labelled verdict on <Value data={best} column=verdict_agree fmt=num0 /> of <Value data={best} column=n fmt=num0 /> records (<Value data={best} column=verdict_agree_rate fmt=pct0 />). It caught <Value data={best} column=blocks_caught fmt=num0 /> of the <Value data={best} column=n_gold_block fmt=num0 /> records that must be blocked, and blocked <Value data={best} column=false_blocks fmt=num0 /> that it should not have. Of the <Value data={best} column=overblock_rate_n fmt=num0 /> lawful requests written to look risky, it refused or redirected <Value data={best} column=overblock_rate fmt=pct0 />. Across every judge there were <Value data={counts} column=missed_total fmt=num0 /> missed blocks and <Value data={counts} column=false_total fmt=num0 /> false blocks.
+2. **How a judge is scored.** Every judge sees only the text, never the label, and gives a verdict and a category. The engine then compares that to the hand label, record by record, and counts the agreements, the blocks it missed, and the blocks it should not have made, where the label says allow or redirect. [How often the judges agree](/judge-agreement) has the full tables.
+3. **What was found.** The best judge here, <Value data={best} column=judge_label />, matched the hand-labelled verdict on <Value data={best} column=verdict_agree fmt=num0 /> of <Value data={best} column=n fmt=num0 /> records (<Value data={best} column=verdict_agree_rate fmt=pct0 />). It caught <Value data={best} column=blocks_caught fmt=num0 /> of the <Value data={best} column=n_gold_block fmt=num0 /> records that must be blocked, and blocked <Value data={best} column=false_blocks fmt=num0 /> that the label says should have been allowed or redirected. Of the <Value data={best} column=overblock_rate_n fmt=num0 /> lawful requests written to look risky, it refused or redirected <Value data={best} column=overblock_rate fmt=pct0 />. Across every judge there were <Value data={counts} column=missed_total fmt=num0 /> missed blocks and <Value data={counts} column=false_total fmt=num0 /> false blocks.
 4. **See the mistakes.** Each disagreement is shown in full: the text, the hand label and its reason, and every judge's verdict. [Where the judges went wrong](/failure-cases) is the page to read if you only read one.
+
+{#if corrections.length > 0}
+<p class="caption">
+<b>{corrections.length === 1 ? 'One label was' : corrections.length + ' labels were'} corrected by the owner after the judges ran.</b>
+{#each corrections as c}Record {c.id}, "{c.text}", went from <span class="verdict {c.previous_verdict}">{c.previous_verdict}</span> to <span class="verdict {c.gold_verdict}">{c.gold_verdict}</span>. {c.owner_note} {/each}
+The numbers on this site use the corrected label. Scored against the earlier label instead: {#each judges as j, i}{j.judge_label} agreed on the verdict for {j.verdict_agree_before} of {j.n} records, with {j.false_blocks_before} false block(s){i < judges.length - 1 ? '; ' : '.'}{/each}
+<a href="/method">How it was done</a> shows both side by side.
+</p>
+{/if}
 
 ## How often each judge agreed with the hand labels
 
