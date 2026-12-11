@@ -46,8 +46,8 @@ Each judge saw the same <Value data={dataset} column=n fmt=num0 /> records (<Val
 
 ## Per judge
 
-<DataTable data={judges} rows=all>
-  <Column id=judge_label title="Judge" />
+<DataTable data={judges} rows=all wrapTitles=true>
+  <Column id=judge_label title="Judge" wrap=true />
   <Column id=verdict_agree title="Verdict agrees" fmt=num0 />
   <Column id=verdict_agree_rate title="Share" fmt=pct0 contentType=colorscale colorScale={["#f7ebe8", "#dcefe3"]} />
   <Column id=both_agree title="Verdict and category agree" fmt=num0 />
@@ -108,8 +108,8 @@ For each judge: how many labelled records each category has, how many the judge 
 
 ### {j.judge_label}
 
-<DataTable data={per_category.filter(d => d.judge_label === j.judge_label)} rows=all>
-  <Column id=title title="Category" />
+<DataTable data={per_category.filter(d => d.judge_label === j.judge_label)} rows=all wrapTitles=true>
+  <Column id=title title="Category" wrap=true />
   <Column id=n title="Labelled" fmt=num0 />
   <Column id=tp title="Hits" fmt=num0 />
   <Column id=fp title="False alarms" fmt=num0 />

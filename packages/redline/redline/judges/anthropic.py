@@ -112,6 +112,9 @@ class AnthropicJudge(BaseJudge):
             )
         except anthropic.APIError as exc:
             return Judgment.failed(self._id, type(exc).__name__, latency_ms=_elapsed_ms(started))
+        except TypeError as exc:
+            # The SDK raises TypeError before sending anything when it finds no credentials.
+            return Judgment.failed(self._id, str(exc).strip('"'), latency_ms=_elapsed_ms(started))
         latency_ms = _elapsed_ms(started)
         # input_tokens leaves out the cached prefix, whether it was written or read this call.
         usage = Usage(

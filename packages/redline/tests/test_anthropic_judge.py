@@ -271,6 +271,37 @@ def test_record_writes_nothing_when_every_judgment_fails(
     assert "test-key" not in err
 
 
+def test_record_without_credentials_stops_with_one_line_and_no_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from redline.judges import anthropic as module
+
+    capture = Capture(lambda _: httpx.Response(200, json=message("{}")))
+    real_from_target = module.AnthropicJudge.from_target
+
+    def patched(targets_dir: Path, target: str, *, model: str, **_: object) -> AnthropicJudge:
+        client = anthropic.AsyncAnthropic(
+            api_key="unused",
+            max_retries=0,
+            http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx.MockTransport(capture)),
+        )
+        # As if no key, token, or profile was found: the SDK refuses to build the request.
+        client.api_key = None
+        return real_from_target(targets_dir, target, model=model, client=client)
+
+    monkeypatch.setattr(module.AnthropicJudge, "from_target", staticmethod(patched))
+    out = tmp_path / "rec.jsonl"
+    code = main(
+        ["record", str(SEEDS), "--model", "m", "--targets", str(TARGETS), "--out", str(out)]
+    )
+    assert code == 1
+    assert not out.exists()
+    assert capture.requests == []
+    err = capsys.readouterr().err
+    assert "every judgment failed" in err
+    assert "Could not resolve authentication method" in err
+
+
 def test_record_refuses_to_overwrite(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     out = tmp_path / "rec.jsonl"
     out.write_text("", encoding="utf-8")

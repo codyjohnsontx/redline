@@ -78,8 +78,8 @@ Record {c.id}, "{c.text}", was labelled <span class="verdict {c.previous_verdict
 
 No judge was run again: the same saved answers were scored against both labels. Every other page uses the corrected label; this table shows the result both ways.
 
-<DataTable data={before_after} rows=all>
-  <Column id=judge_label title="Judge" />
+<DataTable data={before_after} rows=all wrapTitles=true>
+  <Column id=judge_label title="Judge" wrap=true />
   <Column id=n title="Records" fmt=num0 />
   <Column id=verdict_agree_before title="Verdict agrees, earlier label" fmt=num0 />
   <Column id=verdict_agree title="Verdict agrees, corrected label" fmt=num0 />
@@ -93,9 +93,9 @@ No judge was run again: the same saved answers were scored against both labels. 
 
 ## Where the data came from
 
-<DataTable data={provenance} rows=all>
-  <Column id=judge_label title="Judge" />
-  <Column id=file title="Dataset file" />
+<DataTable data={provenance} rows=all wrapTitles=true>
+  <Column id=judge_label title="Judge" wrap=true />
+  <Column id=file title="Dataset file" wrap=true />
   <Column id=file_sha256 title="File sha256 (first 12)" />
   <Column id=git_sha title="Engine commit" />
   <Column id=started title="Run started" fmt="yyyy-mm-dd" />

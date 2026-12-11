@@ -63,7 +63,9 @@
 	:global(main a.hover\:underline) {
 		text-transform: none;
 	}
-	/* Inline <Value> renders a trailing space; a flex box drops it before punctuation. */
+	/* Inline <Value> renders a trailing space; a flex box drops it before punctuation.
+	   The box cannot break across lines, so use <Value> inline only for short numbers and
+	   write text inline as a plain {expression}. */
 	:global(article.markdown :is(p, li) > span:not([class])) {
 		display: inline-flex;
 	}
