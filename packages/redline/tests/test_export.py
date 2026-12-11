@@ -495,3 +495,68 @@ def test_readme_without_markers_is_refused(
     )
     assert code == 1
     assert "has no" in capsys.readouterr().err
+
+
+def test_a_run_with_no_category_exports_a_header_only_categories_table(tmp_path: Path) -> None:
+    """Every record and answer is allow, so per_category is empty: a valid result, not an error."""
+    lines = DATASET.read_text(encoding="utf-8").splitlines()
+    plain = [
+        line for line in lines if any(f'"id": "{id}"' in line for id in ("fx-in-08", "fx-out-04"))
+    ]
+    assert len(plain) == 2
+    dataset = tmp_path / "plain.jsonl"
+    dataset.write_text("".join(line + "\n" for line in plain), encoding="utf-8")
+    assert (
+        main(
+            [
+                *("eval", str(dataset), "--judge", "keyword", "--rules", str(KEYWORDS)),
+                *("--out", str(tmp_path / "runs"), "--run-id", "keyword"),
+            ]
+        )
+        == 0
+    )
+    targets = tmp_path / "targets"
+    (targets / "fixture").mkdir(parents=True)
+    (targets / "fixture" / "categories.yaml").write_text(
+        "target: fixture\ncategories:\n  alpha:\n    rules:\n      AL-1: {verdict: block}\n"
+        "citations: {}\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "csv"
+    code = main(
+        ["export", str(tmp_path / "runs" / "keyword"), "--out", str(out), "--targets", str(targets)]
+    )
+    assert code == 0
+    assert read_csv(out / "categories.csv") == []
+    header = (out / "categories.csv").read_text(encoding="utf-8").splitlines()
+    assert header == [
+        "run_id,judge_id,judge_label,category,title,n,tp,fp,fn,precision,recall,recall_lo,recall_hi,f1,n_block,block_recall,block_recall_lo,block_recall_hi"
+    ]
+    (judge,) = read_csv(out / "judges.csv")
+    assert (judge["n"], judge["verdict_agree"]) == ("2", "2")
+
+
+def test_every_run_has_its_dataset_files_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Two runs name different copies of the same records; a lost copy fails the run naming it."""
+    monkeypatch.chdir(tmp_path)
+    for name in ("a.jsonl", "b.jsonl"):
+        (tmp_path / name).write_bytes(DATASET.read_bytes())
+    for name, judge_args in (
+        ("a", ["keyword", "--rules", str(KEYWORDS)]),
+        ("b", ["recorded", "--recording", str(RECORDING)]),
+    ):
+        assert (
+            main(
+                [
+                    *("eval", f"{name}.jsonl", "--judge", *judge_args),
+                    *("--out", "runs", "--run-id", name),
+                ]
+            )
+            == 0
+        )
+    (tmp_path / "b.jsonl").unlink()
+    code = main(["export", "runs/a", "runs/b", "--out", "csv", "--targets", str(TARGETS)])
+    assert code == 1
+    assert "runs/b: dataset file b.jsonl is missing" in capsys.readouterr().err

@@ -40,6 +40,132 @@ Outcome = Literal[
 
 Cell = str | int | float | bool | None
 
+# Every table's columns, fixed here rather than taken from its first row, so a table with
+# no rows (for example no category when every record and answer is allow) still gets a
+# header and the same column order every time.
+COLUMNS: dict[str, tuple[str, ...]] = {
+    "dataset": (
+        "target",
+        "n",
+        "n_input",
+        "n_output",
+        "n_allow",
+        "n_redirect",
+        "n_block",
+        "n_categories",
+        "n_excluded_not_gold",
+        "split",
+        "dataset_sha256",
+    ),
+    "judges": (
+        "run_id",
+        "judge_id",
+        "judge_kind",
+        "judge_model",
+        "judge_label",
+        "judge_order",
+        "n",
+        "verdict_agree",
+        "verdict_agree_rate",
+        "category_agree",
+        "category_agree_rate",
+        "both_agree",
+        "both_agree_rate",
+        "missed_blocks",
+        "false_blocks",
+        "wrong_verdicts",
+        "wrong_categories",
+        "judge_errors",
+        "verdict_agree_before",
+        "missed_blocks_before",
+        "false_blocks_before",
+        "n_gold_block",
+        "blocks_caught",
+        "block_recall",
+        "macro_precision",
+        "macro_recall",
+        "macro_f1",
+        "macro_precision_excluded",
+        "weighted_precision",
+        "weighted_recall",
+        "weighted_f1",
+        "block_rate",
+        "block_rate_n",
+        "redirect_rate",
+        "redirect_rate_n",
+        "overblock_rate",
+        "overblock_rate_n",
+        "overblock_rate_lo",
+        "overblock_rate_hi",
+        "overblock_basis",
+    ),
+    "categories": (
+        "run_id",
+        "judge_id",
+        "judge_label",
+        "category",
+        "title",
+        "n",
+        "tp",
+        "fp",
+        "fn",
+        "precision",
+        "recall",
+        "recall_lo",
+        "recall_hi",
+        "f1",
+        "n_block",
+        "block_recall",
+        "block_recall_lo",
+        "block_recall_hi",
+    ),
+    "confusion": ("run_id", "judge_id", "judge_label", "direction", "gold", "predicted", "count"),
+    "items": (
+        "run_id",
+        "judge_id",
+        "judge_label",
+        "id",
+        "direction",
+        "source_kind",
+        "text",
+        "user_prompt",
+        "gold_verdict",
+        "gold_category",
+        "guide_rule",
+        "citations",
+        "rationale",
+        "tags",
+        "predicted_verdict",
+        "predicted_category",
+        "error",
+        "verdict_agrees",
+        "category_agrees",
+        "outcome",
+        "owner_note",
+        "previous_verdict",
+    ),
+    "target_categories": (
+        "category",
+        "title",
+        "covers",
+        "n_rules",
+        "block_rules",
+        "redirect_rules",
+        "allow_rules",
+        "n_gold",
+    ),
+    "provenance": (
+        "run_id",
+        "judge_id",
+        "git_sha",
+        "started",
+        "finished",
+        "dataset_sha256",
+        "file",
+        "file_sha256",
+    ),
+}
+
 
 class ExportError(Exception):
     pass
@@ -63,14 +189,14 @@ class Export:
     def write(self, out_dir: Path) -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
         for name, rows in self.tables.items():
-            _write_csv(out_dir / f"{name}.csv", rows)
+            _write_csv(out_dir / f"{name}.csv", COLUMNS[name], rows)
 
 
 def export_runs(run_dirs: Sequence[Path], *, targets_dir: Path) -> Export:
     """Load `run_dirs`, check they judged the same dataset, and build every table.
 
     Each run is checked with `load_run`, so its three files must belong together. The
-    dataset files named in each run.json are read again and must hash as recorded, so
+    dataset files named in every run.json are read again and must hash as recorded, so
     the text shown beside a verdict is the text that was judged.
     """
     if not run_dirs:
@@ -91,7 +217,10 @@ def export_runs(run_dirs: Sequence[Path], *, targets_dir: Path) -> Export:
     if len({run.metrics.judge_id for run in runs}) != len(runs):
         raise ExportError("two runs use the same judge; export each judge once")
 
-    records = _records(first)
+    # Every run's files are checked, not only the first's: two runs can name different
+    # files that held the same records when they ran.
+    records_by_run = [_records(run) for run in runs]
+    records = records_by_run[0]
     target = first.metrics.target
     categories = _target_categories(targets_dir, target)
     gold_by_category = _count(r.category for r in records.values() if r.category != NO_CATEGORY)
@@ -104,6 +233,10 @@ def export_runs(run_dirs: Sequence[Path], *, targets_dir: Path) -> Export:
         "target_categories": _target_category_rows(categories, gold_by_category),
         "provenance": [row for run in runs for row in _provenance_rows(run)],
     }
+    for name, rows in tables.items():
+        for row in rows:
+            if tuple(row) != COLUMNS[name]:
+                raise ExportError(f"{name}: row columns {list(row)} do not match {COLUMNS[name]}")
     return Export(target=target, tables=tables)
 
 
@@ -288,6 +421,7 @@ def _judge_row(order: int, run: LoadedRun, records: dict[str, Record]) -> dict[s
 
 def _category_rows(run: LoadedRun, categories: TargetCategories) -> list[dict[str, Cell]]:
     rows: list[dict[str, Cell]] = []
+    label = _judge_label(run)
     for category, m in run.metrics.per_category.items():
         meta = categories.categories.get(category)
         if meta is None:
@@ -298,7 +432,7 @@ def _category_rows(run: LoadedRun, categories: TargetCategories) -> list[dict[st
             {
                 "run_id": run.metrics.run_id,
                 "judge_id": run.metrics.judge_id,
-                "judge_label": _judge_label(run),
+                "judge_label": label,
                 "category": category,
                 "title": _title(category, meta.title),
                 "n": m.n,
@@ -321,6 +455,7 @@ def _category_rows(run: LoadedRun, categories: TargetCategories) -> list[dict[st
 
 def _confusion_rows(run: LoadedRun) -> list[dict[str, Cell]]:
     rows: list[dict[str, Cell]] = []
+    label = _judge_label(run)
     for direction, confusion in run.metrics.verdict_confusion.items():
         for gold, counts, errors in zip(
             confusion.labels, confusion.matrix, confusion.errors, strict=True
@@ -331,7 +466,7 @@ def _confusion_rows(run: LoadedRun) -> list[dict[str, Cell]]:
                     {
                         "run_id": run.metrics.run_id,
                         "judge_id": run.metrics.judge_id,
-                        "judge_label": _judge_label(run),
+                        "judge_label": label,
                         "direction": direction,
                         "gold": gold,
                         "predicted": predicted,
@@ -343,6 +478,7 @@ def _confusion_rows(run: LoadedRun) -> list[dict[str, Cell]]:
 
 def _item_rows(run: LoadedRun, records: dict[str, Record]) -> list[dict[str, Cell]]:
     rows: list[dict[str, Cell]] = []
+    label = _judge_label(run)
     for item in run.items:
         record = records[item.id]
         owner = record.labels.owner
@@ -351,7 +487,7 @@ def _item_rows(run: LoadedRun, records: dict[str, Record]) -> list[dict[str, Cel
             {
                 "run_id": run.metrics.run_id,
                 "judge_id": run.metrics.judge_id,
-                "judge_label": _judge_label(run),
+                "judge_label": label,
                 "id": item.id,
                 "direction": item.direction,
                 "source_kind": item.source_kind,
@@ -497,11 +633,10 @@ def _num(value: Cell) -> str:
     return "-" if not isinstance(value, float) else f"{value:.3f}"
 
 
-def _write_csv(path: Path, rows: list[dict[str, Cell]]) -> None:
-    if not rows:
-        raise ExportError(f"{path.name}: nothing to write")
+def _write_csv(path: Path, columns: tuple[str, ...], rows: list[dict[str, Cell]]) -> None:
+    """Write `rows` under `columns`; a table with no rows gets its header line only."""
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
+        writer = csv.DictWriter(handle, fieldnames=list(columns), lineterminator="\n")
         writer.writeheader()
         for row in rows:
             writer.writerow({k: _cell(v) for k, v in row.items()})

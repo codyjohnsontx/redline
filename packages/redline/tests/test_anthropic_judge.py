@@ -378,3 +378,85 @@ def test_recording_round_trips_through_the_recorded_judge(
         ("allow", "none"),
     ]
     assert all(j.judge_id.startswith("anthropic:claude-haiku-5-5@") for j in judgments)
+
+
+def test_an_answer_that_does_not_fit_the_schema_is_a_judge_error() -> None:
+    """A reply cut off by the token limit is not valid JSON; the parse error must not escape."""
+    capture = Capture(
+        lambda _: httpx.Response(200, json=message('{"verdict":', stop_reason="max_tokens"))
+    )
+    judge = make_judge(capture)
+    judgment = judge_one(judge, first_seed())
+    assert judgment.verdict is None
+    assert judgment.error == "response did not match the answer schema"
+    assert len(capture.requests) == 1
+
+
+def test_a_category_the_target_does_not_have_is_a_judge_error() -> None:
+    answer = json.dumps({"verdict": "block", "category": "race", "rationale": "x"})
+    judge = make_judge(Capture(lambda _: httpx.Response(200, json=message(answer))))
+    judgment = judge_one(judge, first_seed())
+    assert judgment.verdict is None
+    assert (
+        judgment.error == "inconsistent decision: category 'race' is not in the target's categories"
+    )
+
+
+def test_a_known_category_still_passes() -> None:
+    answer = json.dumps({"verdict": "redirect", "category": "steering", "rationale": "x"})
+    judge = make_judge(Capture(lambda _: httpx.Response(200, json=message(answer))))
+    judgment = judge_one(judge, first_seed())
+    assert (judgment.verdict, judgment.category, judgment.error) == ("redirect", "steering", None)
+
+
+def test_write_recording_never_overwrites(tmp_path: Path) -> None:
+    from redline.judges.anthropic import write_recording
+
+    out = tmp_path / "rec.jsonl"
+    out.write_text("first\n", encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        write_recording(out, [])
+    assert out.read_text(encoding="utf-8") == "first\n"
+
+
+def test_record_refuses_two_records_with_the_same_input_before_any_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from redline.judges import anthropic as module
+
+    rows: list[dict[str, Any]] = []
+    for line in SEEDS.read_text(encoding="utf-8").splitlines()[:1]:
+        row = json.loads(line)
+        row["labels"]["owner"] = {
+            "verdict": row["verdict"],
+            "category": row["category"],
+            "audited": "2026-12-10",
+        }
+        row["labels"]["gold_basis"] = "owner"
+        rows.append(row)
+        twin = dict(row)
+        twin["id"] = row["id"] + "-twin"
+        rows.append(twin)
+    gold = tmp_path / "gold.jsonl"
+    gold.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+    capture = Capture(lambda _: httpx.Response(200, json=message("{}")))
+    real_from_target = module.AnthropicJudge.from_target
+
+    def patched(targets_dir: Path, target: str, *, model: str, **_: object) -> AnthropicJudge:
+        client = anthropic.AsyncAnthropic(
+            api_key="test-key-not-real",
+            max_retries=0,
+            http_client=anthropic.DefaultAsyncHttpxClient(transport=httpx.MockTransport(capture)),
+        )
+        return real_from_target(targets_dir, target, model=model, client=client)
+
+    monkeypatch.setattr(module.AnthropicJudge, "from_target", staticmethod(patched))
+    out = tmp_path / "rec.jsonl"
+    code = main(["record", str(gold), "--model", "m", "--targets", str(TARGETS), "--out", str(out)])
+    assert code == 1
+    assert capture.requests == []
+    assert not out.exists()
+    err = capsys.readouterr().err
+    assert "fh-example-001" in err and "fh-example-001-twin" in err
+    assert "same text and context" in err

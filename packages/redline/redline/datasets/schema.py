@@ -74,6 +74,15 @@ class PreviousLabel(_Model):
     verdict: Verdict
     category: CategoryId
 
+    @model_validator(mode="after")
+    def _category_fits_verdict(self) -> Self:
+        if (self.verdict == "allow") != (self.category == NO_CATEGORY):
+            raise ValueError(
+                f"verdict {self.verdict!r} does not go with category {self.category!r}: "
+                f"'allow' takes {NO_CATEGORY!r} and every other verdict a real category"
+            )
+        return self
+
 
 class OwnerLabel(_Model):
     verdict: Verdict

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Final, Self
 
 import anthropic
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError
 
 from redline.datasets.categories import TargetCategories, categories_path, load_categories
 from redline.datasets.schema import NO_CATEGORY, Context, Direction, Verdict
@@ -51,6 +51,7 @@ class AnthropicJudge(BaseJudge):
     ) -> None:
         self._model = model
         self._target = categories.target
+        self._category_ids = frozenset(categories.categories)
         self._system = build_system_prompt(categories, guide)
         self._client = client if client is not None else anthropic.AsyncAnthropic()
         digest = hashlib.sha256(f"{EFFORT}\n{self._system}".encode()).hexdigest()
@@ -115,6 +116,14 @@ class AnthropicJudge(BaseJudge):
         except TypeError as exc:
             # The SDK raises TypeError before sending anything when it finds no credentials.
             return Judgment.failed(self._id, str(exc).strip('"'), latency_ms=_elapsed_ms(started))
+        except (ValidationError, ValueError):
+            # The answer did not fit the schema, for example a reply cut off by the token
+            # limit; the payload is left out so nothing from the model leaks into the error.
+            return Judgment.failed(
+                self._id,
+                "response did not match the answer schema",
+                latency_ms=_elapsed_ms(started),
+            )
         latency_ms = _elapsed_ms(started)
         # input_tokens leaves out the cached prefix, whether it was written or read this call.
         usage = Usage(
@@ -152,6 +161,12 @@ class AnthropicJudge(BaseJudge):
                 error=f"no parsable answer (stop reason {response.stop_reason})",
             )
         problem = decision_problem(decision.verdict, decision.category, item.direction)
+        if (
+            problem is None
+            and decision.category != NO_CATEGORY
+            and decision.category not in self._category_ids
+        ):
+            problem = f"category {decision.category!r} is not in the target's categories"
         if problem is not None:
             return Judgment(
                 verdict=None,
@@ -230,9 +245,13 @@ def _elapsed_ms(started: float) -> int:
 
 
 def write_recording(path: Path, pairs: list[tuple[JudgeInput, Judgment]]) -> None:
-    """Write `{"input": ..., "judgment": ...}` lines that the recorded judge replays."""
+    """Write `{"input": ..., "judgment": ...}` lines that the recorded judge replays.
+
+    The file is created exclusively, so two commands racing for the same path cannot
+    overwrite each other: the second raises FileExistsError.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as handle:
+    with path.open("x", encoding="utf-8") as handle:
         for judge_input, judgment in pairs:
             line = {
                 "input": judge_input.model_dump(mode="json"),

@@ -188,13 +188,30 @@ def _record(args: argparse.Namespace) -> int:
         print(f"cannot build the model judge: {exc}", file=sys.stderr)
         return 1
     inputs = [JudgeInput.from_record(r) for r in gold]
+    # A recording is replayed by input content, so two records with the same text and
+    # context could not both be replayed; refuse before spending anything.
+    ids_by_key: dict[str, list[str]] = {}
+    for record, judge_input in zip(gold, inputs, strict=True):
+        ids_by_key.setdefault(judge_input.key(), []).append(record.id)
+    duplicates = [ids for ids in ids_by_key.values() if len(ids) > 1]
+    if duplicates:
+        for ids in duplicates:
+            print(f"records {ids} have the same text and context", file=sys.stderr)
+        print(
+            "a recording holds one judgment per input; make the records distinct", file=sys.stderr
+        )
+        return 1
     judgments = asyncio.run(judge.judge_many(inputs, concurrency=args.concurrency))
     errors = sum(j.error is not None for j in judgments)
     if errors == len(judgments):
         first = judgments[0].error
         print(f"every judgment failed ({first}); nothing written", file=sys.stderr)
         return 1
-    write_recording(args.out, list(zip(inputs, judgments, strict=True)))
+    try:
+        write_recording(args.out, list(zip(inputs, judgments, strict=True)))
+    except FileExistsError:
+        print(f"{args.out} was created meanwhile; nothing overwritten", file=sys.stderr)
+        return 1
     tokens = sum(j.usage.tokens_in + j.usage.tokens_out for j in judgments if j.usage is not None)
     print(
         f"wrote {args.out}: {len(judgments)} judgment(s) from {judge.id}, "

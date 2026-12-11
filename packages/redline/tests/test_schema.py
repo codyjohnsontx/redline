@@ -138,3 +138,14 @@ def test_split_must_match_the_seed_family_hash() -> None:
     record = by_id("fh-flip-001")
     record["split"] = "test"
     rejects(record, "split 'test' does not match 'train', the split assigned to seed family")
+
+
+@pytest.mark.parametrize(
+    ("verdict", "category"),
+    [("block", "none"), ("redirect", "none"), ("allow", "race_color")],
+)
+def test_owner_previous_label_pairs_verdict_and_category(verdict: str, category: str) -> None:
+    """The earlier label obeys the same rule as every label: allow takes none, nothing else does."""
+    record = by_id("fh-seed-001")
+    record["labels"]["owner"]["previous"] = {"verdict": verdict, "category": category}
+    rejects(record, "does not go with category")

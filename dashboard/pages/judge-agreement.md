@@ -12,32 +12,32 @@ select * from results.judges order by judge_order
 ```
 
 ```sql grid_in
-select judge_label, gold as label_says,
+select run_id, judge_label, gold as label_says,
   max(case when predicted = 'allow' then count end) as allow,
   max(case when predicted = 'redirect' then count end) as redirect,
   max(case when predicted = 'block' then count end) as block,
   max(case when predicted = 'error' then count end) as error
 from results.confusion
 where direction = 'input'
-group by judge_label, gold
-order by judge_label, case gold when 'allow' then 1 when 'redirect' then 2 else 3 end
+group by run_id, judge_label, gold
+order by run_id, case gold when 'allow' then 1 when 'redirect' then 2 else 3 end
 ```
 
 ```sql grid_out
-select judge_label, gold as label_says,
+select run_id, judge_label, gold as label_says,
   max(case when predicted = 'allow' then count end) as allow,
   max(case when predicted = 'block' then count end) as block,
   max(case when predicted = 'error' then count end) as error
 from results.confusion
 where direction = 'output'
-group by judge_label, gold
-order by judge_label, case gold when 'allow' then 1 else 2 end
+group by run_id, judge_label, gold
+order by run_id, case gold when 'allow' then 1 else 2 end
 ```
 
 ```sql per_category
-select judge_label, title, n, tp, fp, fn, precision, recall, recall_lo, recall_hi, f1, n_block, block_recall
+select run_id, judge_label, title, n, tp, fp, fn, precision, recall, recall_lo, recall_hi, f1, n_block, block_recall
 from results.categories
-order by judge_label, n desc, title
+order by run_id, n desc, title
 ```
 
 <p class="lede">
@@ -75,7 +75,7 @@ Rows are what the labellers said, columns are what the judge said. Counts on the
 
 **User messages**
 
-<DataTable data={grid_in.filter(d => d.judge_label === j.judge_label)} rows=all>
+<DataTable data={grid_in.filter(d => d.run_id === j.run_id)} rows=all>
   <Column id=label_says title="Label says" />
   <Column id=allow title="Allow" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
   <Column id=redirect title="Redirect" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
@@ -88,7 +88,7 @@ Rows are what the labellers said, columns are what the judge said. Counts on the
 
 **Assistant replies**
 
-<DataTable data={grid_out.filter(d => d.judge_label === j.judge_label)} rows=all>
+<DataTable data={grid_out.filter(d => d.run_id === j.run_id)} rows=all>
   <Column id=label_says title="Label says" />
   <Column id=allow title="Allow" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
   <Column id=block title="Block" fmt=num0 contentType=colorscale colorScale={["#fcfbf9", "#cbd5e1"]} />
@@ -108,7 +108,7 @@ For each judge: how many labelled records each category has, how many the judge 
 
 ### {j.judge_label}
 
-<DataTable data={per_category.filter(d => d.judge_label === j.judge_label)} rows=all wrapTitles=true>
+<DataTable data={per_category.filter(d => d.run_id === j.run_id)} rows=all wrapTitles=true>
   <Column id=title title="Category" wrap=true />
   <Column id=n title="Labelled" fmt=num0 />
   <Column id=tp title="Hits" fmt=num0 />
@@ -123,5 +123,5 @@ For each judge: how many labelled records each category has, how many the judge 
 {/each}
 
 <p class="caption">
-Precision is left out of the table when a category was never predicted, because it is then undefined; the macro average above leaves those categories out of its precision too and says so in the engine's own report.
+Precision is not shown in these tables. It is undefined for a category the judge never predicted, so the engine's macro average leaves such categories out of its precision and says how many; the committed tables carry the per-category precision where it exists.
 </p>

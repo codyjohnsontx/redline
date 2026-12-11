@@ -34,11 +34,11 @@ select count(*) as n_cases from ${cases}
 ```
 
 ```sql outcome_counts
-select judge_label, outcome, count(*) as n
+select run_id, judge_label, outcome, count(*) as n
 from results.items
 where outcome <> 'agree'
-group by judge_label, outcome
-order by judge_label, outcome
+group by run_id, judge_label, outcome
+order by run_id, outcome
 ```
 
 <p class="lede">
