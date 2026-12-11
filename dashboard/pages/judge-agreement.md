@@ -64,7 +64,7 @@ Each judge saw the same <Value data={dataset} column=n fmt=num0 /> records (<Val
 
 ## Verdict confusion
 
-Rows are what the labellers said, columns are what the judge said. Counts on the diagonal are agreements. A count in the <b>block</b> row outside the block column is a missed block; a count in the block column outside the block row is a false block. A reply has only two verdicts, because a reply that correctly refuses or redirects is simply allowed, so <b>redirect</b> appears only for user messages.
+Rows are what the labellers said, columns are what the judge said. Counts on the diagonal are agreements. A count in the <b>block</b> row outside the block and error columns is a missed block; a count in the block column outside the block row is a false block. A reply has only two verdicts, because a reply that correctly refuses or redirects is simply allowed, so <b>redirect</b> appears only for user messages.
 
 {#each judges as j}
 

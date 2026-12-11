@@ -8,7 +8,7 @@ select * from results.dataset
 ```
 
 ```sql judges
-select *, n - verdict_agree as verdict_disagree
+select *
 from results.judges
 order by judge_order
 ```

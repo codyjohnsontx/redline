@@ -33,12 +33,6 @@ from results.judges
 order by judge_order
 ```
 
-```sql generated
-select min(started) as first_started, max(finished) as last_finished,
-  min(git_sha) as git_sha, count(distinct git_sha) as n_shas
-from results.provenance
-```
-
 <p class="lede">
 Everything on this site is computed by the Redline engine from a fixed, hand-labelled dataset and written to small CSV files that are committed with the code. Nothing is calculated in the browser beyond sums and shares of those files, and no model is called when a page loads.
 </p>
