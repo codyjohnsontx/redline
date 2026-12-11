@@ -15,7 +15,6 @@ order by id, judge_label
 ```sql cases
 select id, direction, text, user_prompt, gold_verdict, gold_category, guide_rule, citations, rationale,
   count(*) filter (where outcome <> 'agree') as n_wrong,
-  count(*) as n_judges,
   min(case outcome
         when 'missed block' then 1
         when 'false block' then 2

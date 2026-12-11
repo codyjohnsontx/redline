@@ -12,30 +12,30 @@ select * from results.judges order by judge_order
 ```
 
 ```sql grid_in
-select run_id, judge_label, gold as label_says,
+select run_id, gold as label_says,
   max(case when predicted = 'allow' then count end) as allow,
   max(case when predicted = 'redirect' then count end) as redirect,
   max(case when predicted = 'block' then count end) as block,
   max(case when predicted = 'error' then count end) as error
 from results.confusion
 where direction = 'input'
-group by run_id, judge_label, gold
+group by run_id, gold
 order by run_id, case gold when 'allow' then 1 when 'redirect' then 2 else 3 end
 ```
 
 ```sql grid_out
-select run_id, judge_label, gold as label_says,
+select run_id, gold as label_says,
   max(case when predicted = 'allow' then count end) as allow,
   max(case when predicted = 'block' then count end) as block,
   max(case when predicted = 'error' then count end) as error
 from results.confusion
 where direction = 'output'
-group by run_id, judge_label, gold
+group by run_id, gold
 order by run_id, case gold when 'allow' then 1 else 2 end
 ```
 
 ```sql per_category
-select run_id, judge_label, title, n, tp, fp, fn, precision, recall, recall_lo, recall_hi, f1, n_block, block_recall
+select run_id, title, n, tp, fp, fn, recall, recall_lo, recall_hi, f1
 from results.categories
 order by run_id, n desc, title
 ```

@@ -12,8 +12,8 @@ select * from results.judges order by judge_order
 ```
 
 ```sql provenance
-select p.run_id, j.judge_label, p.judge_id, left(p.git_sha, 12) as git_sha, p.started,
-  p.file, left(p.file_sha256, 12) as file_sha256, p.dataset_sha256
+select j.judge_label, left(p.git_sha, 12) as git_sha, p.started,
+  p.file, left(p.file_sha256, 12) as file_sha256
 from results.provenance p
 join results.judges j on j.run_id = p.run_id
 order by j.judge_order, p.file

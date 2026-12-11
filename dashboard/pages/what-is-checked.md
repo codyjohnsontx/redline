@@ -8,13 +8,13 @@ select * from results.dataset
 ```
 
 ```sql categories
-select category, title, covers, n_rules, block_rules, redirect_rules, allow_rules, n_gold
+select title, covers, n_rules, block_rules, redirect_rules, allow_rules, n_gold
 from results.target_categories
 order by n_gold desc, title
 ```
 
 ```sql totals
-select count(*) as n_categories, sum(try_cast(n_gold as integer)) as n_gold,
+select count(*) as n_categories,
   sum(try_cast(n_rules as integer)) as n_rules,
   sum(try_cast(block_rules as integer)) as block_rules,
   sum(try_cast(redirect_rules as integer)) as redirect_rules,

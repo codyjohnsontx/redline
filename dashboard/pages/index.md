@@ -15,15 +15,14 @@ order by judge_order
 
 ```sql best
 select judge_label, verdict_agree, n, verdict_agree_rate, blocks_caught, n_gold_block,
-  false_blocks, missed_blocks, judge_errors, macro_f1, overblock_rate, overblock_rate_n
+  false_blocks, overblock_rate, overblock_rate_n
 from results.judges
 order by verdict_agree_rate desc, judge_order
 limit 1
 ```
 
 ```sql counts
-select count(*) as n_judges, min(verdict_agree_rate) as low, max(verdict_agree_rate) as high,
-  sum(missed_blocks) as missed_total, sum(false_blocks) as false_total
+select count(*) as n_judges, sum(missed_blocks) as missed_total, sum(false_blocks) as false_total
 from results.judges
 ```
 
