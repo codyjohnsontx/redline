@@ -582,9 +582,22 @@ def _judge_model(judge_id: str) -> str | None:
 
 
 def _inner_judge_id(run: LoadedRun) -> str:
-    """The judge that actually decided: for a replayed recording, the judge it recorded."""
-    ids = sorted({item.judge_id for item in run.items})
-    if _judge_kind(run.metrics.judge_id) != "recorded" or not ids:
+    """The judge that actually decided: for a replayed recording, the judge it recorded.
+
+    An input the recording lacks is a judge error that the recorded judge itself signs,
+    so those items are left out when collecting the recorded producer; two different
+    producers among the stored judgments still refuse the run.
+    """
+    if _judge_kind(run.metrics.judge_id) != "recorded":
+        return run.metrics.judge_id
+    ids = sorted(
+        {
+            item.judge_id
+            for item in run.items
+            if not (item.judge_id == run.metrics.judge_id and item.error is not None)
+        }
+    )
+    if not ids:
         return run.metrics.judge_id
     if len(ids) > 1:
         raise ExportError(f"{run.run_dir}: the recording mixes judges {ids}")

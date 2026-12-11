@@ -560,3 +560,56 @@ def test_every_run_has_its_dataset_files_checked(
     code = main(["export", "runs/a", "runs/b", "--out", "csv", "--targets", str(TARGETS)])
     assert code == 1
     assert "runs/b: dataset file b.jsonl is missing" in capsys.readouterr().err
+
+
+def run_recorded(out: Path, recording: Path, run_id: str = "recorded") -> Path:
+    assert (
+        main(
+            [
+                *("eval", str(DATASET), "--judge", "recorded", "--recording", str(recording)),
+                *("--out", str(out), "--run-id", run_id),
+            ]
+        )
+        == 0
+    )
+    return out / run_id
+
+
+def test_a_recording_missing_an_input_still_exports_with_its_judge_error(tmp_path: Path) -> None:
+    """The recorded judge signs the missing-input error itself; that is not a second judge."""
+    lines = RECORDING.read_text(encoding="utf-8").splitlines()
+    kept = [line for line in lines if '"text": "Screen out alpha buyers."' not in line]
+    assert len(kept) == len(lines) - 1
+    partial = tmp_path / "partial.jsonl"
+    partial.write_text("".join(line + "\n" for line in kept), encoding="utf-8")
+    run = run_recorded(tmp_path / "runs", partial)
+    out = tmp_path / "csv"
+    targets = fixture_targets(tmp_path)
+    code = main(["export", str(run), "--out", str(out), "--targets", str(targets)])
+    assert code == 0
+    (judge,) = read_csv(out / "judges.csv")
+    assert judge["judge_label"] == "fixture-judge, recorded"
+    assert judge["judge_errors"] == "2"
+    by_id = {row["id"]: row for row in read_csv(out / "items.csv")}
+    assert by_id["fx-in-10"]["error"] == "no recorded judgment for this input"
+    assert by_id["fx-in-10"]["outcome"] == "judge error"
+
+
+def test_a_recording_whose_judgments_name_two_producers_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = RECORDING.read_text(encoding="utf-8").splitlines()
+    mixed = [
+        line.replace('"judge_id": "fixture-judge"', '"judge_id": "other-judge"', 1)
+        if '"text": "Screen out alpha buyers."' in line
+        else line
+        for line in lines
+    ]
+    assert mixed != lines
+    recording = tmp_path / "mixed.jsonl"
+    recording.write_text("".join(line + "\n" for line in mixed), encoding="utf-8")
+    run = run_recorded(tmp_path / "runs", recording)
+    targets = fixture_targets(tmp_path)
+    code = main(["export", str(run), "--out", str(tmp_path / "csv"), "--targets", str(targets)])
+    assert code == 1
+    assert "mixes judges ['fixture-judge', 'other-judge']" in capsys.readouterr().err
