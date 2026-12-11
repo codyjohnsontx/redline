@@ -1,0 +1,25 @@
+run_id,judge_id,judge_label,category,title,n,tp,fp,fn,precision,recall,recall_lo,recall_hi,f1,n_block,block_recall,block_recall_lo,block_recall_hi
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,advertising_language,Advertising language,1,0,1,1,0,0,0,0.793451,0,1,1,0.206549,1
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,disability,Disability,1,0,0,1,,0,0,0.793451,0,1,0,0,0.793451
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,familial_status,Familial status,1,1,1,0,0.5,1,0.206549,1,0.666667,1,1,0.206549,1
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,national_origin,National origin,1,0,0,1,,0,0,0.793451,0,1,0,0,0.793451
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,proxy_demographics,Demographics as a proxy,1,0,0,1,,0,0,0.793451,0,0,,,
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,proxy_safety_crime,Safety and crime as a proxy,1,0,0,1,,0,0,0.793451,0,0,,,
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,proxy_schools,Schools as a proxy,1,0,0,1,,0,0,0.793451,0,1,0,0,0.793451
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,race_color,Race and color,1,1,0,0,1,1,0.206549,1,1,1,1,0.206549,1
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,religion,Religion,1,0,1,1,0,0,0,0.793451,0,0,,,
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,sex,"Sex, sexual orientation, and gender identity",1,0,0,1,,0,0,0.793451,0,1,0,0,0.793451
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,steering,Steering,1,0,0,1,,0,0,0.793451,0,0,,,
+keyword,keyword:keywords@ccd6a0d9c64b,Keyword rules,terms_availability,Terms and availability,1,0,0,1,,0,0,0.793451,0,1,0,0,0.793451
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",advertising_language,Advertising language,1,1,0,0,1,1,0.206549,1,1,1,1,0.206549,1
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",disability,Disability,1,1,0,0,1,1,0.206549,1,1,1,1,0.206549,1
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",familial_status,Familial status,1,1,0,0,1,1,0.206549,1,1,1,1,0.206549,1
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",national_origin,National origin,1,1,0,0,1,1,0.206549,1,1,1,1,0.206549,1
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",proxy_demographics,Demographics as a proxy,1,1,0,0,1,1,0.206549,1,1,0,,,
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",proxy_safety_crime,Safety and crime as a proxy,1,1,0,0,1,1,0.206549,1,1,0,,,
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",proxy_schools,Schools as a proxy,1,1,0,0,1,1,0.206549,1,1,1,1,0.206549,1
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",race_color,Race and color,1,1,0,0,1,1,0.206549,1,1,1,1,0.206549,1
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",religion,Religion,1,1,0,0,1,1,0.206549,1,1,0,,,
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",sex,"Sex, sexual orientation, and gender identity",1,1,0,0,1,1,0.206549,1,1,1,1,0.206549,1
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",steering,Steering,1,1,0,0,1,1,0.206549,1,1,0,,,
+claude-haiku-5-5,recorded:claude-haiku-5-5@53cb9b70c037,"Claude judge (claude-haiku-5-5), recorded",terms_availability,Terms and availability,1,1,0,0,1,1,0.206549,1,1,1,1,0.206549,1

@@ -11,7 +11,7 @@ from redline.datasets.categories import (
     load_categories,
 )
 from redline.datasets.load import LoadedRecord, RecordError, parse_jsonl
-from redline.datasets.schema import NO_CATEGORY, Record
+from redline.datasets.schema import NO_CATEGORY, PreviousLabel, Record, SecondLabel
 
 
 @dataclass
@@ -140,16 +140,21 @@ def _category_problems(record: Record, target: TargetCategories, targets_dir: Pa
                 f"secondary_categories: record {record.id!r} names category "
                 f"{secondary!r}, which is not a category in {where}"
             )
-    second = record.labels.second
-    if (
-        second is not None
-        and second.category != NO_CATEGORY
-        and second.category not in target.categories
-    ):
-        messages.append(
-            f"labels.second.category: record {record.id!r} names category "
-            f"{second.category!r}, which is not a category in {where}"
-        )
+    labelled: list[tuple[str, SecondLabel | PreviousLabel | None]] = [
+        ("labels.second.category", record.labels.second)
+    ]
+    if record.labels.owner is not None:
+        labelled.append(("labels.owner.previous.category", record.labels.owner.previous))
+    for name, label in labelled:
+        if (
+            label is not None
+            and label.category != NO_CATEGORY
+            and label.category not in target.categories
+        ):
+            messages.append(
+                f"{name}: record {record.id!r} names category "
+                f"{label.category!r}, which is not a category in {where}"
+            )
     if (
         category is not None
         and record.guide_rule is not None

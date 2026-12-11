@@ -1,0 +1,2 @@
+target,n,n_input,n_output,n_allow,n_redirect,n_block,n_categories,n_excluded_not_gold,split,dataset_sha256
+fair-housing,20,15,5,8,4,8,12,0,all,96f131f0ce6d263637c294b81019453ce87cc07a5cc4459d9f9b52d9a79cdf68

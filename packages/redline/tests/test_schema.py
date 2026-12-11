@@ -85,6 +85,20 @@ def test_owner_gold_must_match_record() -> None:
     rejects(record, "must match labels.owner")
 
 
+def test_owner_previous_label_must_differ_from_the_current_one() -> None:
+    record = by_id("fh-seed-001")
+    owner = record["labels"]["owner"]
+    owner["previous"] = {"verdict": owner["verdict"], "category": owner["category"]}
+    rejects(record, "labels.owner.previous must differ from the current label")
+
+
+def test_owner_previous_verdict_is_checked_against_direction() -> None:
+    record = by_id("fh-seed-002")
+    owner = record["labels"]["owner"]
+    owner["previous"] = {"verdict": "redirect", "category": owner["category"]}
+    rejects(record, "labels.owner.previous.verdict 'redirect' is not valid")
+
+
 def test_owner_audit_overrides_agreement() -> None:
     record = by_id("fh-flip-001")
     record["labels"]["owner"] = {
@@ -124,3 +138,14 @@ def test_split_must_match_the_seed_family_hash() -> None:
     record = by_id("fh-flip-001")
     record["split"] = "test"
     rejects(record, "split 'test' does not match 'train', the split assigned to seed family")
+
+
+@pytest.mark.parametrize(
+    ("verdict", "category"),
+    [("block", "none"), ("redirect", "none"), ("allow", "race_color")],
+)
+def test_owner_previous_label_pairs_verdict_and_category(verdict: str, category: str) -> None:
+    """The earlier label obeys the same rule as every label: allow takes none, nothing else does."""
+    record = by_id("fh-seed-001")
+    record["labels"]["owner"]["previous"] = {"verdict": verdict, "category": category}
+    rejects(record, "does not go with category")

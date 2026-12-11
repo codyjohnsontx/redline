@@ -1,0 +1,28 @@
+{
+  "name": "redline-results-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Redline eval results: what the engine measures and what it found. Built with Evidence.",
+  "license": "MIT",
+  "scripts": {
+    "build": "SEND_ANONYMOUS_USAGE_STATS=no evidence build",
+    "build:strict": "SEND_ANONYMOUS_USAGE_STATS=no evidence build:strict",
+    "dev": "SEND_ANONYMOUS_USAGE_STATS=no evidence dev --open /",
+    "sources": "SEND_ANONYMOUS_USAGE_STATS=no evidence sources",
+    "sources:strict": "SEND_ANONYMOUS_USAGE_STATS=no evidence sources --strict",
+    "preview": "SEND_ANONYMOUS_USAGE_STATS=no evidence preview"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "type": "module",
+  "dependencies": {
+    "@evidence-dev/core-components": "5.4.2",
+    "@evidence-dev/csv": "1.0.16",
+    "@evidence-dev/evidence": "40.1.8",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "typescript": "5.9.3"
+  }
+}

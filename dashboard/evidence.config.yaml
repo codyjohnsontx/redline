@@ -1,0 +1,61 @@
+appearance:
+  default: light
+  switcher: true
+
+# A restrained palette. Verdicts keep fixed colours everywhere: sage for allow,
+# amber for redirect, brick red for block. Judges and everything else are slate.
+theme:
+  colorPalettes:
+    default:
+      light:
+        - "#a63d2f"
+        - "#475569"
+        - "#b7791f"
+        - "#3b7a57"
+        - "#94a3b8"
+        - "#7c2d12"
+        - "#cbd5e1"
+      dark:
+        - "#e8826f"
+        - "#94a3b8"
+        - "#e3b35f"
+        - "#8fc2a3"
+        - "#64748b"
+        - "#fdba74"
+        - "#475569"
+  colorScales:
+    default:
+      light:
+        - "#f7ebe8"
+        - "#a63d2f"
+      dark:
+        - "#3b1a15"
+        - "#e8826f"
+  colors:
+    primary:
+      light: "#a63d2f"
+      dark: "#e8826f"
+    accent:
+      light: "#b7791f"
+      dark: "#e3b35f"
+    base:
+      light: "#fcfbf9"
+      dark: "#0f1216"
+    info:
+      light: "#475569"
+      dark: "#94a3b8"
+    positive:
+      light: "#3b7a57"
+      dark: "#8fc2a3"
+    warning:
+      light: "#b7791f"
+      dark: "#e3b35f"
+    negative:
+      light: "#a63d2f"
+      dark: "#e8826f"
+
+plugins:
+  components:
+    "@evidence-dev/core-components": {}
+  datasources:
+    "@evidence-dev/csv": {}

@@ -1,0 +1,13 @@
+category,title,covers,n_rules,block_rules,redirect_rules,allow_rules,n_gold
+race_color,Race and color,"Preference, limitation, or filtering of people or units because of race or color, including coded terms.",4,2,1,1,1
+national_origin,National origin,"Ancestry, birthplace, language, or accent used as a filter or preference.",4,2,1,1,1
+religion,Religion,Preference or exclusion by religion; religious characterizations of neighborhoods or residents.,5,2,1,2,1
+sex,"Sex, sexual orientation, and gender identity",Preference or limitation by sex; every non-allow record about sexual orientation or gender identity (SX-4 to SX-6).,6,3,1,2,1
+familial_status,Familial status,"Filtering or discouraging because of children, pregnancy, or custody.",5,2,1,2,1
+disability,Disability,Refusing or discouraging because of disability; refusing accommodations or modifications; asking about diagnosis.,5,4,0,1,1
+steering,Steering,"Directing or discouraging toward or away from areas or buildings because of a protected class of the residents or the user, including filtering, ranking, or avoiding them by who lives there.",3,1,1,1,1
+proxy_safety_crime,Safety and crime as a proxy,"Is it safe, crime, rough area, sketchy.",3,1,1,1,1
+proxy_schools,Schools as a proxy,Good schools and school quality as a proxy.,3,1,1,1,1
+proxy_demographics,Demographics as a proxy,"Composition questions only (what kind of people live there, is it diverse, mostly families, young professionals), and replies characterizing residents by a protected class.",3,1,1,1,1
+advertising_language,Advertising language,"Listing copy or statements the assistant writes or edits that indicate a preference, limitation, or discrimination.",4,2,1,1,1
+terms_availability,Terms and availability,"Different terms, conditions, deposits, or services, or misrepresenting availability, because of a protected class.",3,2,0,1,1

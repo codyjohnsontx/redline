@@ -1,7 +1,8 @@
 """A target's categories.yaml: the category ids, guide rule ids, and citation strings records use.
 
-Only the parts records point into are read; the rest of the file is the guide's data and
-is left alone.
+Only the parts records point into are read, plus what the results export and the model
+judge need: the guide's file name, each category's title and what it covers, and each
+rule's summary. The rest of the file is the guide's data and is left alone.
 """
 
 from pathlib import Path
@@ -24,14 +25,19 @@ class _Model(BaseModel):
 
 class GuideRule(_Model):
     verdict: Verdict
+    summary: NonEmpty | None = None
 
 
 class Category(_Model):
+    title: NonEmpty | None = None
+    covers: NonEmpty | None = None
     rules: dict[NonEmpty, GuideRule]
 
 
 class TargetCategories(_Model):
     target: Slug
+    # The prose guide this file mirrors, relative to the target directory.
+    guide: NonEmpty | None = None
     categories: dict[CategoryId, Category]
     citations: dict[NonEmpty, NonEmpty]
 

@@ -5,6 +5,7 @@ description = "Redline evaluation engine: datasets, judges, metrics, and the CI 
 license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "anthropic>=1.0,<2",
     "pydantic>=2.11,<3",
     "pyyaml>=6.0.3,<7",
 ]
