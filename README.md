@@ -63,7 +63,7 @@ uv run redline record targets/fair-housing/seeds/*.jsonl --model claude-haiku-5-
   --out targets/fair-housing/recordings/claude-haiku-5-5.jsonl
 ```
 
-`redline record` judges every gold record once and writes the recording; `redline eval --judge recorded` then replays it as often as needed at no cost. The prompt is built from `targets/<target>/categories.yaml` and the label guide it names (`packages/redline/redline/judges/anthropic.py`); no category or rule is written in Python. The model's answer is constrained to a verdict, a category, and a one-line rationale; an inconsistent answer, a refusal, or an API error is recorded as a judge error. Credentials come from `ANTHROPIC_API_KEY` or the Anthropic SDK's own lookup and are never printed or written to the recording. The command refuses to overwrite an existing recording.
+`redline record` judges every gold record once and writes the recording; `redline eval --judge recorded` then replays it as often as needed at no cost. The prompt is built from `targets/<target>/categories.yaml` and the label guide it names (`packages/redline/redline/judges/anthropic.py`); no category or rule is written in Python. The model's answer is constrained to a verdict, a category, and a one-line rationale; an answer that does not fit that schema, an inconsistent answer or one naming a category the target does not have, a refusal, or an API error is recorded as a judge error. Credentials come from `ANTHROPIC_API_KEY` or the Anthropic SDK's own lookup and are never printed or written to the recording. The command refuses to overwrite an existing recording, and, because a recording holds one judgment per input, refuses before any call when two gold records have the same text and context.
 
 ### Eval and report
 
