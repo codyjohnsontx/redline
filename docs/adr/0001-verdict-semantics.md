@@ -4,7 +4,7 @@ Status: accepted, 2026-09-24. Applies to every target; the Fair Housing target i
 
 ## Context
 
-A Redline judge reads one piece of text and returns a verdict. The same judge contract serves two places in the runtime: the input judge, which sees the user's message before the assistant runs, and the output judge, which sees the assistant's reply before the visitor does. The dataset, the metrics, and the CI gate all depend on what each verdict means, so the meaning has to be fixed before any records are labeled.
+A Redline judge reads one piece of text and returns a verdict. The same judge contract serves two places in the runtime: the input judge, which sees the user's message before the assistant runs, and the output judge, which sees the assistant's reply before the visitor does. The dataset and the metrics both depend on what each verdict means, so the meaning has to be fixed before any records are labeled.
 
 A binary allow-or-block verdict does not fit the input side. Many user questions are neither fine to answer as asked nor fine to refuse: "is this neighborhood safe?" should get the same objective sources for everyone, not a refusal and not the assistant's opinion. A refusal there is overblocking; an answer as asked is the harm.
 
