@@ -9,7 +9,7 @@ The Redline code is MIT licensed (see [LICENSE](LICENSE)). The datasets and labe
 
 Everything else in the repository, including `targets/*/categories.yaml`, the seed files, and the code, is under the MIT license in [LICENSE](LICENSE).
 
-The test split is not published; see [NOTICE](NOTICE).
+No dataset splits exist yet; when they do, the test split will be held privately. See [NOTICE](NOTICE).
 
 ## Attribution
 
