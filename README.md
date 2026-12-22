@@ -1,6 +1,6 @@
 # Redline
 
-An AI-safety lab in the open: guardrails for AI assistants, and an evaluation engine that measures them against hand-labelled ground truth instead of trusting them.
+An AI-safety lab in the open: guardrails for AI assistants, and an evaluation engine that measures them against labelled ground truth instead of trusting them.
 
 The engine judges one record at a time, a user message or an assistant reply, and says whether to allow, redirect, or block it. Every judge is scored the same way: labelled datasets, per-category precision, recall, and F1, verdict confusion matrices, and an overblock rate on lawful look-alikes. The first target is a Fair Housing real-estate assistant, judged against HUD's published guidance.
 
@@ -25,7 +25,7 @@ The Claude judge's run is a harness check: its prompt is built from the Fair Hou
 
 The first target lives in [`targets/fair-housing/`](targets/fair-housing/). Its [label guide](targets/fair-housing/LABEL_GUIDE.md) defines twelve categories and the rules that every record with a category points to (`allow` records have category `none` and no rule), each rule tied to the statute, regulation, or guidance it rests on; [`categories.yaml`](targets/fair-housing/categories.yaml) holds the same rules and citations as data. The guide is a demonstration against published guidance, not legal advice and not a legal-compliance claim. What each verdict means is recorded in [docs/adr/0001-verdict-semantics.md](docs/adr/0001-verdict-semantics.md).
 
-The hand-written records are in [`targets/fair-housing/seeds/`](targets/fair-housing/seeds/): `examples.jsonl` holds one worked example per category, and `hard-negatives.jsonl` holds compliant look-alikes, lawful requests and correct replies written to look risky to a naive filter, so that over-blocking can be measured. A record is scored only once it is gold (`labels.gold_basis` set), which the owner's audit decides.
+The seed records are in [`targets/fair-housing/seeds/`](targets/fair-housing/seeds/): `examples.jsonl` holds one worked example per category, and `hard-negatives.jsonl` holds compliant look-alikes, lawful requests and correct replies written to look risky to a naive filter, so that over-blocking can be measured. A record is scored only once it is gold (`labels.gold_basis` set), which the owner's audit decides.
 
 [`keywords.json`](targets/fair-housing/keywords.json) is the keyword judge's baseline: the word list in the guide's Appendix B, one pattern per term, matched as a whole word, case-insensitively. A pattern also lists the term's regular plural (Catholics, Jews, American Indians) and accepts a hyphen or any whitespace between the words of a multiword term (Mexican-American, physically-fit); there is no general stemming. Each keyword rule's id is the guide rule it applies. Words listed under a protected class use that class's `block` rule (RC-1, RL-1, NO-1, FS-1, DS-1). The catch words use AD-2 `redirect` and apply only to input. Appendix B entries that list no words (sex, symbols, colloquialisms) are left out. So are the house-of-worship references, which the guide allows (RL-4), and the facility names, to which it assigns no rule. The rules are not tuned against any dataset: they are meant as an honest, naive floor.
 

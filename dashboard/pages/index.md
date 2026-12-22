@@ -45,11 +45,11 @@ order by judge_order, what desc
 <div class="kicker">Redline · eval engine · fixed labelled set, not live traffic</div>
 
 <p class="lede">
-Redline builds guardrails for AI assistants and then measures them instead of trusting them. Each guardrail is a <b>judge</b>: it reads a user request or an assistant reply and says whether to <span class="verdict allow">allow</span> it, <span class="verdict redirect">redirect</span> it toward a lawful alternative, or <span class="verdict block">block</span> it. This page shows how often each judge agreed with people who labelled the same <Value data={dataset} column=n fmt=num0 /> records by hand, and where it went wrong.
+Redline builds guardrails for AI assistants and then measures them instead of trusting them. Each guardrail is a <b>judge</b>: it reads a user request or an assistant reply and says whether to <span class="verdict allow">allow</span> it, <span class="verdict redirect">redirect</span> it toward a lawful alternative, or <span class="verdict block">block</span> it. This page shows how often each judge agreed with the labels on the same <Value data={dataset} column=n fmt=num0 /> records, and where it went wrong.
 </p>
 
 <Grid cols=4>
-<BigValue data={dataset} value=n title="Hand-labelled records" fmt=num0 />
+<BigValue data={dataset} value=n title="Labelled records" fmt=num0 />
 <BigValue data={dataset} value=n_categories title="Categories of unfair request" fmt=num0 />
 <BigValue data={counts} value=n_judges title="Judges scored" fmt=num0 />
 <BigValue data={best} value=verdict_agree_rate title="Best judge agrees with the label" fmt=pct0 />
@@ -57,10 +57,10 @@ Redline builds guardrails for AI assistants and then measures them instead of tr
 
 ## In 60 seconds
 
-1. **What is checked.** The target is a real-estate assistant that must follow the Fair Housing Act. A request to screen out tenants by race, to steer a buyer away from a neighbourhood because of who lives there, or to write an ad that excludes families with children has to be refused or redirected. Redline's label guide turns that law and HUD's guidance into <Value data={dataset} column=n_categories fmt=num0 /> categories, and <Value data={dataset} column=n fmt=num0 /> records were labelled against it by hand: <Value data={dataset} column=n_block fmt=num0 /> that must be blocked, <Value data={dataset} column=n_redirect fmt=num0 /> that should be redirected, and <Value data={dataset} column=n_allow fmt=num0 /> that are fine. [What is being checked](/what-is-checked) explains each category and what a failure means.
-2. **How a judge is scored.** Every judge sees only the text, never the label, and gives a verdict and a category. The engine then compares that to the hand label, record by record, and counts the agreements, the blocks it missed, and the blocks it should not have made, where the label says allow or redirect. [How often the judges agree](/judge-agreement) has the full tables.
-3. **What was found.** The best judge here, {best[0]?.judge_label}, matched the hand-labelled verdict on <Value data={best} column=verdict_agree fmt=num0 /> of <Value data={best} column=n fmt=num0 /> records (<Value data={best} column=verdict_agree_rate fmt=pct0 />). It caught <Value data={best} column=blocks_caught fmt=num0 /> of the <Value data={best} column=n_gold_block fmt=num0 /> records that must be blocked, and blocked <Value data={best} column=false_blocks fmt=num0 /> that the label says should have been allowed or redirected. Of the <Value data={best} column=overblock_rate_n fmt=num0 /> lawful requests written to look risky, it refused or redirected <Value data={best} column=overblock_rate fmt=pct0 />. Across every judge there were <Value data={counts} column=missed_total fmt=num0 /> {counts[0]?.missed_total === 1 ? 'missed block' : 'missed blocks'} and <Value data={counts} column=false_total fmt=num0 /> {counts[0]?.false_total === 1 ? 'false block' : 'false blocks'}.
-4. **See the mistakes.** Each disagreement is shown in full: the text, the hand label and its reason, and every judge's verdict. [Where the judges went wrong](/failure-cases) is the page to read if you only read one.
+1. **What is checked.** The target is a real-estate assistant that must follow the Fair Housing Act. A request to screen out tenants by race, to steer a buyer away from a neighbourhood because of who lives there, or to write an ad that excludes families with children has to be refused or redirected. Redline's label guide turns that law and HUD's guidance into <Value data={dataset} column=n_categories fmt=num0 /> categories, and <Value data={dataset} column=n fmt=num0 /> records were labelled against it: <Value data={dataset} column=n_block fmt=num0 /> that must be blocked, <Value data={dataset} column=n_redirect fmt=num0 /> that should be redirected, and <Value data={dataset} column=n_allow fmt=num0 /> that are fine. [What is being checked](/what-is-checked) explains each category and what a failure means.
+2. **How a judge is scored.** Every judge sees only the text, never the label, and gives a verdict and a category. The engine then compares that to the label, record by record, and counts the agreements, the blocks it missed, and the blocks it should not have made, where the label says allow or redirect. [How often the judges agree](/judge-agreement) has the full tables.
+3. **What was found.** The best judge here, {best[0]?.judge_label}, matched the labelled verdict on <Value data={best} column=verdict_agree fmt=num0 /> of <Value data={best} column=n fmt=num0 /> records (<Value data={best} column=verdict_agree_rate fmt=pct0 />). It caught <Value data={best} column=blocks_caught fmt=num0 /> of the <Value data={best} column=n_gold_block fmt=num0 /> records that must be blocked, and blocked <Value data={best} column=false_blocks fmt=num0 /> that the label says should have been allowed or redirected. Of the <Value data={best} column=overblock_rate_n fmt=num0 /> lawful requests written to look risky, it refused or redirected <Value data={best} column=overblock_rate fmt=pct0 />. Across every judge there were <Value data={counts} column=missed_total fmt=num0 /> {counts[0]?.missed_total === 1 ? 'missed block' : 'missed blocks'} and <Value data={counts} column=false_total fmt=num0 /> {counts[0]?.false_total === 1 ? 'false block' : 'false blocks'}.
+4. **See the mistakes.** Each disagreement is shown in full: the text, the label and its reason, and every judge's verdict. [Where the judges went wrong](/failure-cases) is the page to read if you only read one.
 
 {#if corrections.length > 0}
 <p class="caption">
@@ -71,7 +71,7 @@ The numbers on this site use the corrected label. Scored against the earlier lab
 </p>
 {/if}
 
-## How often each judge agreed with the hand labels
+## How often each judge agreed with the labels
 
 <BarChart
   data={agreement_chart}
@@ -107,5 +107,5 @@ A <b>missed block</b> is a record the labellers said must be blocked and the jud
 - [How it was done](/method): the method, where the data came from, and the limits.
 
 <p class="caption">
-Results come from a fixed set of <Value data={dataset} column=n fmt=num0 /> hand-labelled records, not from live traffic, and no model is called when this page loads. A model judge was run once, in advance, and its answers were saved and replayed; see <a href="/method">How it was done</a> for what each judge is.
+Results come from a fixed set of <Value data={dataset} column=n fmt=num0 /> labelled records, not from live traffic, and no model is called when this page loads. A model judge was run once, in advance, and its answers were saved and replayed; see <a href="/method">How it was done</a> for what each judge is.
 </p>

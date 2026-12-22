@@ -41,7 +41,7 @@ order by run_id, outcome
 ```
 
 <p class="lede">
-Every record where at least one judge disagreed with the hand label, with the text that was judged, what the labellers said and why, and what each judge said. Of <Value data={dataset} column=n fmt=num0 /> records, <Value data={summary} column=n_cases fmt=num0 /> have a disagreement; the worst ones, missed blocks, come first.
+Every record where at least one judge disagreed with the label, with the text that was judged, what the labellers said and why, and what each judge said. Of <Value data={dataset} column=n fmt=num0 /> records, <Value data={summary} column=n_cases fmt=num0 /> have a disagreement; the worst ones, missed blocks, come first.
 </p>
 
 <DataTable data={outcome_counts} rows=all>
@@ -69,7 +69,7 @@ Every record where at least one judge disagreed with the hand label, with the te
   {/if}
 
   <div class="row">
-    <span class="who">Hand label</span>
+    <span class="who">Label</span>
     <span><span class="verdict {c.gold_verdict}">{c.gold_verdict}</span> {c.gold_category !== 'none' ? c.gold_category.replaceAll('_', ' ') : ''} {c.guide_rule ? '· rule ' + c.guide_rule : ''}</span>
   </div>
   {#each items.filter(d => d.id === c.id) as j}

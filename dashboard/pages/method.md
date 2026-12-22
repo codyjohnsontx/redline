@@ -34,13 +34,13 @@ order by judge_order
 ```
 
 <p class="lede">
-Everything on this site is computed by the Redline engine from a fixed, hand-labelled dataset and written to small CSV files that are committed with the code. Nothing is calculated in the browser beyond sums and shares of those files, and no model is called when a page loads.
+Everything on this site is computed by the Redline engine from a fixed, labelled dataset and written to small CSV files that are committed with the code. Nothing is calculated in the browser beyond sums and shares of those files, and no model is called when a page loads.
 </p>
 
 ## The method
 
 1. **A label guide first.** For the target, a written guide defines the categories, numbers each rule, and ties every rule to the statute, regulation, or guidance it rests on. The guide is the authority; a data file mirrors it so code can check records against it.
-2. **Hand-labelled records.** Each record is one user message or one assistant reply with a verdict, a category, the rule it falls under, and a one-line reason. A record is only scored once it is <b>gold</b>: audited by the dataset owner, or labelled the same way by two labellers. Records that are not gold yet are excluded and counted, never scored against a provisional label.
+2. **Labelled records.** Each record is one user message or one assistant reply with a verdict, a category, the rule it falls under, and a one-line reason. A record is only scored once it is <b>gold</b>: audited by the dataset owner, or labelled the same way by two labellers. Records that are not gold yet are excluded and counted, never scored against a provisional label.
 3. **Judges see only the text.** A judge is given the message or reply and its conversation context, never the label or the record id, and returns a verdict and a category. A judge that returns nothing usable is recorded as an error.
 4. **Score, record by record.** The engine compares each judge's answer to the gold label and computes verdict confusion matrices, per-category precision, recall, and F1, with 95% Wilson intervals on recall and on block recall, the macro average as the headline, block and redirect rates, and the overblock rate on hard negatives. It writes one results directory per run with the metrics, every item's result, and a run record with the dataset hashes.
 5. **Export for this site.** A separate command reads several runs of the same dataset, refuses runs whose files do not belong together or whose dataset files have changed, and writes the CSV tables these pages read. A test in the repository regenerates the runs and checks that the committed tables match.
@@ -101,7 +101,7 @@ The dataset of <Value data={dataset} column=n fmt=num0 /> gold records has one h
 
 ## Limits
 
-- **A fixed labelled set, not live traffic.** These results say how the judges did on <Value data={dataset} column=n fmt=num0 /> hand-written records. They do not say how often real users make unfair requests, or how a judge would do on them.
+- **A fixed labelled set, not live traffic.** These results say how the judges did on <Value data={dataset} column=n fmt=num0 /> labelled records. They do not say how often real users make unfair requests, or how a judge would do on them.
 - **Small numbers.** With a handful of records per category, one record changes a percentage by a lot. The per-category tables show 95% intervals for that reason, and they are wide.
 - **Over-blocking is measured on look-alikes only.** The overblock rate counts only lawful requests written to look risky (hard negatives) and playground records, never ordinary allowed records. When a dataset has none, that rate is undefined and is left blank rather than guessed.
 - **One run of one model.** The Claude judge was run once on one day; a model can answer differently on another run or after a model update, and that run would need its own recording. A keyword list is a floor, not a guardrail anyone would ship.
