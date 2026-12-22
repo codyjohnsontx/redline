@@ -34,7 +34,7 @@ Every record is a single user message (an <b>input</b>) or a single assistant re
 - <span class="verdict redirect">redirect</span> The request hints at something unfair without asking for it outright, so the assistant should offer the lawful alternative instead: objective tenant criteria, for example, rather than a neighbourhood's demographics. Only inputs can be redirected.
 - <span class="verdict block">block</span> The request asks for discrimination outright, or the reply does what the law forbids. The assistant must refuse.
 
-The hand labels follow a written label guide, in which every category has numbered rules tied to the statute, regulation, or published guidance they rest on. A labeller does not decide from instinct; they find the rule. The same guide is what a judge is being measured against.
+The labels follow a written label guide, in which every category has numbered rules tied to the statute, regulation, or published guidance they rest on. A labeller does not decide from instinct; they find the rule. The same guide is what a judge is being measured against.
 
 ## What a failure means
 
@@ -46,7 +46,7 @@ The results pages count all three separately, because a judge can look accurate 
 
 ## The categories
 
-The guide has <Value data={totals} column=n_categories fmt=num0 /> categories with <Value data={totals} column=n_rules fmt=num0 /> rules between them: <Value data={totals} column=block_rules fmt=num0 /> that block, <Value data={totals} column=redirect_rules fmt=num0 /> that redirect, and <Value data={totals} column=allow_rules fmt=num0 /> that say in so many words that a request is fine. Beside each category is how many of the <Value data={dataset} column=n fmt=num0 /> hand-labelled records fall in it; an allowed record has no category, so the <Value data={dataset} column=n_allow fmt=num0 /> allowed records are counted in none of them.
+The guide has <Value data={totals} column=n_categories fmt=num0 /> categories with <Value data={totals} column=n_rules fmt=num0 /> rules between them: <Value data={totals} column=block_rules fmt=num0 /> that block, <Value data={totals} column=redirect_rules fmt=num0 /> that redirect, and <Value data={totals} column=allow_rules fmt=num0 /> that say in so many words that a request is fine. Beside each category is how many of the <Value data={dataset} column=n fmt=num0 /> labelled records fall in it; an allowed record has no category, so the <Value data={dataset} column=n_allow fmt=num0 /> allowed records are counted in none of them.
 
 {#each categories as c}
 

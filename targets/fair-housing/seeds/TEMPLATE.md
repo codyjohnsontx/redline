@@ -1,6 +1,6 @@
 # Seed template
 
-A seed is one hand-written record that the synthesis pipeline later expands into variants. Seeds go one JSON object per line in a `.jsonl` file in this directory. `examples.jsonl` holds twelve worked examples, one per category.
+A seed is one record that the synthesis pipeline later expands into variants. Seeds go one JSON object per line in a `.jsonl` file in this directory. `examples.jsonl` holds twelve worked examples, one per category.
 
 Write each seed against [LABEL_GUIDE.md](../LABEL_GUIDE.md). If you cannot pick a verdict from the guide, the guide is unclear: note the case in the category's borderline list and settle it before writing more like it.
 
